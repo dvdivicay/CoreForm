@@ -1,6 +1,8 @@
+import { references, financingReference, sampleChecks } from "./reconciliation";
+import Decimal from "decimal.js";
 import { schedule } from "./schedule";
 import type { Workbook, Worksheet } from "exceljs";
-import { type Row, ledger, num } from "./domain";
+import { type Row, ledger, num, today } from "./domain";
 import { fresh, prepare, links } from "./schema";
 export const sheets = [
   "START HERE",
@@ -104,7 +106,13 @@ function date(v: unknown) {
     return new Date((v - 25569) * 86400000).toISOString().slice(0, 10);
   if (!/^\d{4}-\d\d-\d\d$/.test(String(v)))
     throw Error("Expected Excel or ISO date");
-  return String(v);
+  const iso = String(v);
+  if (
+    !Number.isFinite(Date.parse(iso)) ||
+    new Date(iso).toISOString().slice(0, 10) !== iso
+  )
+    throw Error("Invalid calendar date");
+  return iso;
 }
 function read(s: Worksheet, n: number, j: number) {
   const cell = s.getRow(n).getCell(j);
@@ -187,6 +195,13 @@ export function optionalPlans(book: Workbook, existing: Row[]) {
 export function inspect(book: Workbook, existing: Row[], demo = false) {
   if (!sheets.every((k) => book.getWorksheet(k)))
     throw Error("Expected all 19 CoreForm V2 sheets");
+  const refs = financingReference(book);
+  const itemCounts = new Map<string, number>();
+  const items = book.getWorksheet("Order Items")!;
+  for (let i = 2; i <= items.rowCount; i++) {
+    const order = String(read(items, i, 2) ?? "").trim();
+    if (order) itemCounts.set(order, (itemCounts.get(order) || 0) + 1);
+  }
   const batch: Row[] = [],
     issues: string[] = [],
     skipped: string[] = [];
@@ -197,6 +212,11 @@ export function inspect(book: Workbook, existing: Row[], demo = false) {
       index = cols.indexOf("id") + 1;
     if (read(s, h, index) !== header)
       throw Error("Unexpected header in " + title);
+    const counts = new Map<string, number>();
+    for (let i = h + 1; i <= s.rowCount; i++) {
+      const id = String(read(s, i, index) ?? "").trim();
+      if (id) counts.set(id, (counts.get(id) || 0) + 1);
+    }
     for (let i = h + 1; i <= s.rowCount; i++) {
       const raw = read(s, i, index);
       if (!raw) continue;
@@ -218,14 +238,15 @@ export function inspect(book: Workbook, existing: Row[], demo = false) {
       );
       if (
         !demo &&
-        Object.values(flagged).some(
-          (x) => typeof x === "string" && /\bDEMO\b/i.test(x),
-        )
+        flagged.some((x) => typeof x === "string" && /\bDEMO\b/i.test(x))
       ) {
         skipped.push(r.source as string);
         continue;
       }
+      refs.push(...references(book, title, kind, i, r.id));
       try {
+        if (!r.id || counts.get(r.id) !== 1)
+          throw Error("Missing or repeated source ID");
         if (ids.has(r.id)) throw Error("Duplicate ID");
         cols.forEach((t, j) => {
           if (t === "_" || t === "id") return;
@@ -245,13 +266,26 @@ export function inspect(book: Workbook, existing: Row[], demo = false) {
           )
             r[k] = date(v);
           else if (k !== t) {
-            const value = Number(String(v).replace(/[₱, ]/g, ""));
-            if (!Number.isFinite(value)) throw Error("Invalid " + k);
-            r[k] = t.includes("@")
-              ? Math.round(value * 1000)
-              : t.includes("$")
-                ? Math.round(value * 100)
-                : value;
+            const rawNumber = String(v)
+              .trim()
+              .replace(t.includes("$") ? /^(?:PHP|₱)\s*/i : /^$/, "");
+            if (
+              typeof v !== "number" &&
+              !/^[+-]?(?:\d+|\d{1,3}(?:,\d{3})+)(?:\.\d+)?$/.test(rawNumber)
+            )
+              throw Error("Invalid " + k);
+            const value = new Decimal(rawNumber.replaceAll(",", ""));
+            const scale = t.includes("@") ? 1000 : t.includes("$") ? 100 : 1;
+            const parsed =
+              scale === 1
+                ? value.toNumber()
+                : value.mul(scale).round().toNumber();
+            if (
+              !Number.isFinite(parsed) ||
+              Math.abs(parsed) > Number.MAX_SAFE_INTEGER
+            )
+              throw Error("Invalid " + k);
+            r[k] = parsed;
           } else r[k] = String(v).trim();
         });
         if (
@@ -260,6 +294,13 @@ export function inspect(book: Workbook, existing: Row[], demo = false) {
           !["Spools", "Milestones"].includes(kind)
         )
           throw Error("Missing date");
+        if (
+          kind === "Lines" &&
+          (!get(5) || existing.some((o) => o.id === r.sale))
+        )
+          throw Error(
+            "Missing quantity or existing order. Verify lines manually.",
+          );
         if (kind === "Expenses") {
           if (r.paid && r.paid < r.date)
             throw Error("Paid before transaction date. Verify dates.");
@@ -282,10 +323,26 @@ export function inspect(book: Workbook, existing: Row[], demo = false) {
           r.name = [r.brand, r.material, r.color].join(" ");
         if (kind === "Milestones")
           r.progress = Math.round(num(r, "progress") * 100);
+        if (
+          kind === "Customers" &&
+          [...existing, ...batch].some(
+            (a) =>
+              a.kind === "Customers" &&
+              a.name.trim().toLowerCase() === r.name?.trim().toLowerCase(),
+          )
+        )
+          throw Error("Duplicate customer name");
         if (kind === "Orders") {
           r.customer = String(get(43) || "");
-          if (["Completed", "Delivered"].includes(r.status))
-            r.earned = date(get(34) || get(20));
+          if (get(11) == null) r.quantity = 0;
+          if (!get(18)) throw Error("Missing order status");
+          if (["Completed", "Delivered"].includes(r.status)) {
+            r.earned = date(
+              get(34) || (r.status === "Delivered" ? get(20) : null),
+            );
+            if (r.earned < r.date || r.earned > today())
+              throw Error("Invalid recognition date");
+          }
           r.direct = [35, 36, 37, 38, 39].reduce(
             (a, j) => a + Math.round(Number(get(j) || 0) * 100),
             0,
@@ -303,6 +360,18 @@ export function inspect(book: Workbook, existing: Row[], demo = false) {
         for (const [k, module] of Object.entries(links))
           if (r[k] && !current.some((a) => a.kind === module && a.id === r[k]))
             throw Error("Unresolved " + k);
+        if (kind === "Payments") {
+          if (
+            !["Deposit", "Upfront", "Balance", "Partial", "Refund"].includes(
+              String(get(4)),
+            ) ||
+            !r.method ||
+            !(r.amount > 0)
+          )
+            throw Error("Invalid payment type, method or amount");
+          if (r.date < ledger(current).find(r.sale).date || r.date > today())
+            throw Error("Invalid payment date");
+        }
         prepare(r, current);
         if (kind === "Jobs" && get(28) != null) {
           r.hourly = Number(get(28)) * 100;
@@ -321,11 +390,20 @@ export function inspect(book: Workbook, existing: Row[], demo = false) {
   }
   for (const o of batch.filter((r) => r.kind === "Orders")) {
     if (!batch.some((r) => r.kind === "Lines" && r.sale === o.id)) {
-      if (o.quantity > 0 && o.price != null)
+      if (
+        !itemCounts.has(o.id) &&
+        Number.isInteger(o.quantity) &&
+        o.quantity > 0 &&
+        o.price != null &&
+        Number(o.price) >= 0 &&
+        !ids.has(o.id + "-item")
+      )
         batch.push({
           ...fresh("Lines"),
           id: o.id + "-item",
           sale: o.id,
+          source: o.source + " K:L",
+          date: o.date,
           name: o.name,
           quantity: o.quantity,
           amount: num(o, "price"),
@@ -333,5 +411,30 @@ export function inspect(book: Workbook, existing: Row[], demo = false) {
       else issues.push(o.id + " · Missing order lines");
     }
   }
-  return { batch, issues, skipped, plans: optionalPlans(book, existing) };
+  const rejected = new Set<string>();
+  for (const order of batch.filter((r) => r.kind === "Orders")) {
+    const n = batch.filter(
+      (r) => r.kind === "Lines" && r.sale === order.id,
+    ).length;
+    if (n !== (itemCounts.get(order.id) || 1)) {
+      rejected.add(order.id);
+      issues.push(order.source + " · Incomplete order. Linked rows excluded.");
+    }
+  }
+  const accepted = batch.filter((r) => {
+    if (rejected.has(r.id)) return false;
+    if (!Object.keys(links).some((k) => rejected.has(String(r[k] ?? ""))))
+      return true;
+    rejected.add(r.id);
+    issues.push(r.source + " · Linked to incomplete order");
+    return false;
+  });
+  return {
+    batch: accepted,
+    issues,
+    skipped,
+    refs,
+    samples: sampleChecks(book),
+    plans: optionalPlans(book, existing),
+  };
 }

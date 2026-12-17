@@ -13,3 +13,9 @@
 ## Outstanding
 
 No complete business acceptance test, independent live reconciliation, Windows 10 test, full offline network isolation, print inspection, download verification, disk-full simulation or external automatic backup rotation test. See KNOWN_ISSUES.md before using real records.
+
+## 0.1.2
+
+Lint, 19 frontend tests, 4 Rust tests, strict TypeScript, the optimized build and NSIS packaging passed. The read-only workbook preview reproduced all ten sample cost and price outputs to the centavo. An independent Python Decimal calculation confirmed the results. No production data was imported. The export buttons have not been verified end to end.
+
+Created and verified a recovery snapshot before upgrading. The installed executable matched the release binary with the expected NSIS marker. Two launches succeeded and both SQLite integrity checks passed. The unsigned local installer is src-tauri/target/release/bundle/nsis/CoreForm Studio_0.1.2_x64-setup.exe. Its SHA-256 is 643F766465D5C4E4361C3806099AA084BB54CEDEF68C61535C4445946FF67466.

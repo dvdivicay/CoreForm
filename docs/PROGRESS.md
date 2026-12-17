@@ -20,3 +20,7 @@ Open KNOWN_ISSUES.md, then run npm ci, npm run lint, npm test, npm run build and
 ## GitHub workflow · 17 December 2026
 
 Verified master and the empty origin. Reviewed outgoing history and expanded private file exclusions. Added milestone checks, Conventional Commits and remote verification to AGENTS.md. Lint, 8 frontend tests, the production frontend build and 4 Rust tests passed. Next focus is import reconciliation.
+
+## Migration reconciliation · 0.1.2
+
+Verified origin/master at d714cc5. Added comparison and export of projected balances, five pricing samples, duplicate and date checks, and exclusion of incomplete orders. Lint, 19 frontend tests, 4 Rust tests, production build, upgrade and two launch checks passed. No business data imported. Remaining work includes secondary purchase logs, credit notes and verification of the source exceptions.

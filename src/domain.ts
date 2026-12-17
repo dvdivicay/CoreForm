@@ -134,6 +134,7 @@ export function calculate(
     maintenance: cents(maintenance),
     allowance: cents(allowance),
     cost: cents(cost),
+    target: cents(target),
     perUnit: cents(cost.div(q)),
     unit: cents(unit),
     total,

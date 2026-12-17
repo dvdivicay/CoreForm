@@ -1,6 +1,6 @@
 # CoreForm Studio
 
-Local Windows workshop manager for quotations, 3D printing, inventory and business reporting. Version 0.1.1 is a preview. Keep using the original workbook until reconciliation, acceptance testing and recovery verification are complete.
+Local Windows workshop manager for quotations, 3D printing, inventory and business reporting. Version 0.1.2 is a preview. Keep using the original workbook until reconciliation, acceptance testing and recovery verification are complete.
 
 ## Development
 

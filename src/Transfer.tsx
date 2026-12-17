@@ -3,6 +3,8 @@ import { invoke } from "@tauri-apps/api/core";
 import type { Commit } from "./Editor";
 import { type Row, ledger, money, sum } from "./domain";
 import { fresh } from "./schema";
+import { reconcile } from "./reconciliation";
+import { download } from "./Reports";
 import { inspect, mapping } from "./import";
 export function Migration({ rows, commit }: { rows: Row[]; commit: Commit }) {
   const [demo, set] = useState(false),
@@ -16,6 +18,17 @@ export function Migration({ rows, commit }: { rows: Row[]; commit: Commit }) {
       ...enabled.flatMap((k) => preview?.plans[k] || []),
     ],
     l = ledger(batch);
+  const checks = preview
+    ? [...reconcile(preview.refs, rows, batch), ...preview.samples]
+    : [];
+  const differences = checks.filter((r) => r.Status !== "Match");
+  const exportChecks = async (excel: boolean) => {
+    try {
+      await download(checks, excel);
+    } catch (e) {
+      show(String(e));
+    }
+  };
   return (
     <section>
       <h2>CoreForm V2 · review before import</h2>
@@ -26,9 +39,9 @@ export function Migration({ rows, commit }: { rows: Row[]; commit: Commit }) {
       </p>
       <p className="warn">
         Partial mapping. Opening cash, financing plans, purchase logs, lists and
-        settings need separate verification. Formula cells are ignored. Undated
-        master records use the import date. Totals below cover staged records
-        only.
+        settings need separate verification. Formula results are for comparison
+        only. Undated master records use the import date. Totals below cover
+        staged records only.
       </p>
       <label>
         <input
@@ -80,6 +93,7 @@ export function Migration({ rows, commit }: { rows: Row[]; commit: Commit }) {
               <label>
                 <input
                   type="checkbox"
+                  disabled={busy}
                   checked={enabled.includes(k)}
                   onChange={() =>
                     toggle(
@@ -121,6 +135,46 @@ export function Migration({ rows, commit }: { rows: Row[]; commit: Commit }) {
               ),
             )}
           </p>
+          {checks.length > 0 && (
+            <section>
+              <h3>
+                Reconciliation · {differences.length} of {checks.length} checks
+                need review
+              </h3>
+              <p>
+                Workbook values may be stale. Projected amounts include existing
+                records and selected rows. Excluded IDs can still match existing
+                records. Sample costs use workbook assumptions. Matches do not
+                establish full parity.
+              </p>
+              <button onClick={() => exportChecks(false)}>CSV</button>{" "}
+              <button onClick={() => exportChecks(true)}>Excel</button>
+              <details>
+                <summary>Compare amounts and stock</summary>
+                <table>
+                  <thead>
+                    <tr>
+                      {Object.keys(checks[0]).map((k) => (
+                        <th key={k}>{k}</th>
+                      ))}
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {[
+                      ...differences,
+                      ...checks.filter((r) => r.Status === "Match"),
+                    ].map((r, i) => (
+                      <tr key={i}>
+                        {Object.entries(r).map(([k, v]) => (
+                          <td key={k}>{v}</td>
+                        ))}
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </details>
+            </section>
+          )}
           {preview.issues.map((s, i) => (
             <p key={i}>{s}</p>
           ))}
@@ -138,7 +192,7 @@ export function Migration({ rows, commit }: { rows: Row[]; commit: Commit }) {
             onClick={async () => {
               if (
                 !confirm(
-                  "Post only staged records? Exceptions will remain unresolved.",
+                  `Post ${batch.length} staged records? ${preview.issues.length} exceptions will be excluded and ${differences.length} checks still need review.`,
                 )
               )
                 return;
@@ -151,7 +205,14 @@ export function Migration({ rows, commit }: { rows: Row[]; commit: Commit }) {
                     ...fresh("Imports"),
                     id: batchId,
                     name: "V2 · " + batch.length + " rows",
-                    notes: preview.issues.join("\n"),
+                    notes: [
+                      ...preview.issues,
+                      ...differences.map((r) =>
+                        [r.Source, r.Metric, r.Status, r.Difference].join(
+                          " · ",
+                        ),
+                      ),
+                    ].join("\n"),
                   },
                 ]);
                 display(undefined);
