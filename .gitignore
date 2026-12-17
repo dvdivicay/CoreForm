@@ -1,0 +1,43 @@
+# Dependencies
+node_modules/
+
+# Build outputs
+dist/
+target/
+src-tauri/target/
+
+# Private business records
+reference/*.xlsx
+reference/*.csv
+reference/products/
+
+# Databases
+*.db
+*.sqlite
+*.sqlite3
+*.db-wal
+*.db-shm
+*.sqlite-wal
+*.sqlite-shm
+*.sqlite3-wal
+*.sqlite3-shm
+
+# Local data
+backups/
+attachments/
+exports/
+receipts/
+
+# Environment variables
+.env
+.env.local
+
+# Logs
+*.log
+references/
+.localtools/
+*.xlsx
+*.csv
+.env.*
+src-tauri/gen/
+*.pem
