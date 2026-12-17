@@ -17,3 +17,6 @@ See TEST_REPORT.md for executed checks. Fixed an obsolete dependency graph durin
 
 ## Resume
 Open KNOWN_ISSUES.md, then run npm ci, npm run lint, npm test, npm run build and cargo test --manifest-path src-tauri/Cargo.toml. Use an isolated Windows profile for end-to-end test entries. Start npm run tauri dev. Prioritize migration reconciliation and failure-path tests, verify the business decisions with the owner, then repeat the release and upgrade checks. Do not auto-import the workbook.
+## GitHub workflow · 17 December 2026
+
+Verified master and the empty origin. Reviewed outgoing history and expanded private file exclusions. Added milestone checks, Conventional Commits and remote verification to AGENTS.md. Lint, 8 frontend tests, the production frontend build and 4 Rust tests passed. Next focus is import reconciliation.

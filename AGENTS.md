@@ -7,3 +7,17 @@ Keep references read-only. Never commit business records, exports, secrets or ru
 Keep React views separate from pure domain calculations and repository calls. Restrict native operations to typed commands. Enforce foreign keys, atomic writes and forward migrations. Store centavos and fixed scale quantities. Preserve historical rates, IDs and failed attempts. Derive balances from transactions.
 
 Run npm test, npm run build and cargo test --manifest-path src-tauri/Cargo.toml before release. Verify offline startup, recovery and installer separately. Keep assets local and follow references/brand-guide.md.
+
+## Git and GitHub
+
+Before edits, inspect status, branch and tracking, origin, recent history and remote refs. Preserve unrelated changes.
+
+For every milestone
+
+1. Run relevant tests and build checks. Resolve failures.
+2. Review the diff, staged files and any outgoing history. Stage only intended paths. Exclude databases, customer and financial data, private workbooks, credentials, backups and build artifacts.
+3. Update docs/PROGRESS.md with changes, verification and remaining work. Review the final staged diff and run git diff --cached --check.
+4. Use Conventional Commits and the configured Git identity. Keep comments minimal. Omit Codex co-author trailers.
+5. Push the verified commit to the current branch on the existing origin. Compare git rev-parse HEAD with git ls-remote origin refs/heads/<branch>. Report failures.
+
+Never force-push, rewrite remote history or overwrite remote changes without explicit user approval. Stop a divergent push and preserve both histories.
