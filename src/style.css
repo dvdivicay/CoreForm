@@ -1,0 +1,350 @@
+@import "tailwindcss";
+:root {
+  --accent: #ffd400;
+  --bg: #121212;
+  --nav: #181818;
+  --panel: #202020;
+  --raised: #292929;
+  --line: #383838;
+  --text: #fff;
+  --muted: #aaa;
+  --good: #22c55e;
+  --warning: #f59e0b;
+  --error: #ef4444;
+  --info: #3b82f6;
+  --focus: #ffd400;
+  --light: none;
+  --dark: block;
+  color-scheme: dark;
+}
+:root[data-theme="Light"] {
+  --bg: #f5f5f5;
+  --nav: white;
+  --panel: white;
+  --raised: #ebebeb;
+  --line: #d4d4d4;
+  --text: #121212;
+  --muted: #525252;
+  --dark: none;
+  --light: block;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: light) {
+  :root:not([data-theme="Dark"]) {
+    --bg: #f5f5f5;
+    --nav: white;
+    --panel: white;
+    --raised: #ebebeb;
+    --line: #d4d4d4;
+    --text: #121212;
+    --muted: #525252;
+    --dark: none;
+    --light: block;
+    color-scheme: light;
+  }
+}
+body {
+  font:
+    14px "Inter Variable",
+    sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  font-variant-numeric: tabular-nums;
+}
+.shell {
+  display: grid;
+  grid-template-columns: 208px minmax(0, 1fr);
+  height: 100vh;
+}
+.small {
+  grid-template-columns: 1fr;
+}
+.small aside,
+.printOnly {
+  display: none;
+}
+aside,
+main {
+  overflow: auto;
+}
+aside {
+  background: var(--nav);
+  padding: 18px 12px;
+  border-right: 1px solid var(--line);
+}
+.brand,
+header,
+footer,
+.toolbar,
+.online,
+button {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.brand {
+  font: 800 17px "Manrope Variable";
+  letter-spacing: 1px;
+  margin: 0 5px 28px;
+}
+.brand small {
+  display: block;
+  font-size: 10px;
+  letter-spacing: 4px;
+}
+.dark,
+.light {
+  width: 42px;
+}
+.dark {
+  display: var(--dark);
+}
+.light {
+  display: var(--light);
+}
+nav {
+  margin-bottom: 22px;
+}
+nav small {
+  margin-left: 12px;
+}
+small,
+.muted,
+p,
+.online {
+  color: var(--muted);
+}
+nav small,
+h3 {
+  font-size: 11px;
+  letter-spacing: 1.3px;
+  text-transform: uppercase;
+  font-weight: 650;
+}
+nav a {
+  display: block;
+  padding: 8px 12px;
+  border-left: 3px solid transparent;
+  border-radius: 3px;
+  margin-top: 3px;
+  font-size: 13px;
+}
+nav a:hover,
+.chosen,
+button:hover:not(:disabled),
+tr:hover {
+  background: var(--raised);
+}
+.chosen {
+  border-color: var(--accent);
+  font-weight: 650;
+}
+header {
+  justify-content: space-between;
+  margin-bottom: 20px;
+}
+.top {
+  position: sticky;
+  top: 0;
+  background: var(--nav);
+  padding: 12px 26px;
+  border-bottom: 1px solid var(--line);
+  z-index: 2;
+  margin: 0;
+}
+h1,
+h2 {
+  font: 750 21px "Manrope Variable";
+  margin-right: auto;
+}
+h2 {
+  font-size: 18px;
+}
+h3,
+p {
+  margin: 16px 0;
+}
+.body {
+  padding: 22px 26px;
+}
+.toolbar {
+  margin: 0 0 16px;
+  flex-wrap: wrap;
+}
+button,
+select,
+input {
+  background: var(--panel);
+  color: var(--text);
+  border: 1px solid var(--line);
+  border-radius: 5px;
+  min-height: 34px;
+  padding: 6px 10px;
+  font-size: 13px;
+  max-width: 100%;
+}
+button {
+  cursor: pointer;
+  font-weight: 550;
+  display: inline-flex;
+  justify-content: center;
+}
+button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+button.primary,
+button.primary:hover:not(:disabled) {
+  background: var(--accent);
+  color: #000;
+}
+svg {
+  width: 16px;
+  height: 16px;
+  flex-shrink: 0;
+}
+*:focus-visible {
+  outline: 2px solid var(--focus);
+}
+label {
+  display: block;
+  min-width: 0;
+  color: var(--muted);
+  font-size: 12px;
+  margin: 6px 0;
+  text-transform: capitalize;
+}
+label input:not([type="checkbox"]),
+label select {
+  display: block;
+  width: 100%;
+  margin-top: 5px;
+  background: var(--bg);
+}
+input[type="checkbox"] {
+  vertical-align: middle;
+  accent-color: var(--accent);
+}
+section,
+dialog {
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 18px;
+  min-width: 0;
+  overflow: auto;
+  margin-bottom: 16px;
+}
+.cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(145px, 1fr));
+  gap: 10px;
+  margin-bottom: 16px;
+}
+.cards section {
+  margin: 0;
+  padding: 14px;
+}
+.cards strong {
+  display: block;
+  font-size: 18px;
+  margin-top: 8px;
+}
+.cards small {
+  font-size: 12px;
+}
+.calc {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 290px;
+  gap: 18px;
+}
+table {
+  width: 100%;
+  font-size: 13px;
+  text-align: left;
+}
+td,
+th,
+.pair {
+  border-bottom: 1px solid var(--line);
+  padding: 12px 6px;
+  overflow-wrap: anywhere;
+}
+th button {
+  border: none;
+  color: var(--muted);
+  padding: 0;
+}
+code {
+  font: 12px "JetBrains Mono";
+}
+footer {
+  justify-content: flex-end;
+  margin-top: 16px;
+  flex-wrap: wrap;
+}
+dialog {
+  position: fixed;
+  inset: 5vh 0 auto;
+  margin: auto;
+  max-height: 90vh;
+  width: min(850px, 90%);
+  color: var(--text);
+  box-shadow: 0 0 0 100vmax #0009;
+  z-index: 4;
+  padding: 26px;
+}
+.pair {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  text-transform: capitalize;
+}
+.pair span {
+  overflow-wrap: anywhere;
+  text-transform: none;
+}
+.warn {
+  color: var(--warning);
+}
+[role="alert"] {
+  color: var(--error);
+}
+.toast {
+  position: fixed;
+  bottom: 20px;
+  right: 20px;
+  z-index: 8;
+  border-color: var(--accent);
+}
+@media print {
+  aside,
+  .toolbar,
+  button,
+  header,
+  footer,
+  .internal,
+  .body:has(dialog) > :not(dialog, .printOnly) {
+    display: none !important;
+  }
+  .printOnly {
+    display: block;
+  }
+  .shell,
+  main,
+  dialog,
+  section {
+    display: block;
+    position: static;
+    height: auto;
+    max-height: none;
+    overflow: visible;
+    width: 100%;
+    box-shadow: none;
+  }
+  * {
+    color: black !important;
+    background: white !important;
+    border-color: #ccc !important;
+  }
+}

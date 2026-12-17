@@ -210,7 +210,7 @@ Inputs by sheet — Filament Inventory, Material Consumption, Stock Adjustments
 
 396 formulas, 0 compatibility wrappers, 0 broken reference tokens. Cached errors {}.
 
-6 rows with key, 5 with demo markers. Review unmarked records individually.
+6 rows with key, 2 with demo markers. Review unmarked records individually.
 
 ## Print Jobs → Production
 
@@ -456,8 +456,10 @@ Inputs by sheet — Expenses, Machine Register
 
 Orders Z requires a unique ID, numeric AA date, numeric amount and Completed or Delivered. Use recognition date, never payment date. M uses valid child lines when present, otherwise quantity times unit price. Never add header and lines together. Payments H negates positive refunds. Rebuild customer balances from linked IDs. Customers H6 and I6 override rollups. Demo jobs, payments and hidden items reference absent demo orders or products. Quarantine unresolved IDs. Dashboard demo banner cannot classify all records. Even ordinary IDs can carry DEMO tags.
 
+Expense paid dates can precede transaction dates. Verify before posting. Planned spool rows require physical confirmation and independent review of the purchase log at V–AD.
+
 Inventory combines opening stock and V–AD purchases minus posted part and waste plus validated signed corrections. G8 and G9 contain literal purchase weights. Reconcile before posting. Use weighted acquisition cost for legacy pools and preserve usage rates. Job machine cost uses actual hours at frozen rates including power. Service links expenses once. Machine Register distinguishes a demo device from setup pending equipment. Purchase basis and financing split need verification. Do not seed cash or debt from planned values.
 
-Pricing K25–33 confirms 15 PHP/kWh, 150 W, 3000 h, 2 PHP/h reserve and 10% default risk. C30–31 specify 100 minimum and 5 increment. K7:N11 overrides vary by preset. Apply risk to material, power and machine only. Include design once in cost, exclude separately billed labor from margin base. Apply minimum before upward unit rounding, then add CAD fee. Demo row 37 with a synthetic zero acquisition basis gives 49.90 material, 13.50 power, 12 machine, 7.54 risk, 100 finishing and 150 packaging. Total 332.94, target 554.90, rounded 560.
+Pricing K25–33 confirms 15 PHP/kWh, 150 W, 3000 h, 2 PHP/h reserve and 10% default risk. C30–31 specify 100 minimum and 5 increment. K7:N11 overrides vary by preset. Apply risk to material, power and machine only. Include design once in cost, exclude separately billed labor from margin base. Apply minimum before upward unit rounding, then add CAD fee. Demo row 37 with a synthetic zero acquisition basis gives 49.90 material, 13.50 power, 12 machine, 7.54 risk, 100 finishing and 150 packaging. Total 332.94, target 554.90, rounded 600 (ten units at 60).
 
 Recompute monthly cash from paid dates and capital flows. Keep reserve separate. Rebuild dashboard and ignore report caches. Completed Timeline rows can show partial percentages. Preserve both pending review. Formula scanning does not establish full numerical parity.

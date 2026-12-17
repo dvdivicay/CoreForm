@@ -1,4 +1,7 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
+mod attachments;
+mod checks;
+mod snapshots;
 use rusqlite::{params, Connection};
 use serde_json::{json, Value};
 use std::{path::PathBuf, sync::Mutex};
@@ -30,9 +33,11 @@ fn open(c: &mut Connection) -> Result<()> {
             let tx = c.transaction().map_err(err)?;
             tx.execute_batch(include_str!("../migrations/001.sql"))
                 .map_err(err)?;
-            tx.commit().map_err(err)
+            tx.commit().map_err(err)?;
+            attachments::migrate(c)
         }
-        1 => Ok(()),
+        1 => attachments::migrate(c),
+        2 => Ok(()),
         _ => Err("Unsupported schema".into()),
     }
 }
@@ -53,6 +58,7 @@ fn apply(c: &mut Connection, batch: Vec<Value>) -> Result<Vec<Value>> {
     for mut b in batch {
         let rev = b["rev"].as_i64().unwrap_or(0);
         b["rev"] = json!(rev + 1);
+        checks::validate_write(&t, &b)?;
         let kind = b["kind"].as_str().ok_or("Missing module")?;
         let id = b["id"].as_str().ok_or("Missing ID")?;
         if !matches!(
@@ -128,25 +134,39 @@ fn snapshot(c: &Connection, path: &std::path::Path) -> Result<String> {
     if file.exists() {
         return Err("Retry backup".into());
     }
-    c.backup("main", &file, None)
-        .map_err(err)?;
+    c.backup("main", &file, None).map_err(err)?;
     validate(&Connection::open(&file).map_err(err)?)?;
     Ok(name)
 }
 fn validate(c: &Connection) -> Result<()> {
-    let valid=c.query_row("select (select integrity_check from pragma_integrity_check)='ok' and (select user_version from pragma_user_version)=1 and not exists(select 1 from pragma_foreign_key_check) and (select application_id from pragma_application_id)=1128678214",[],|r|r.get::<_,bool>(0)).map_err(err)?;
+    let valid=c.query_row("select (select integrity_check from pragma_integrity_check)='ok' and (select user_version from pragma_user_version)=2 and not exists(select 1 from pragma_foreign_key_check) and (select application_id from pragma_application_id)=1128678214",[],|r|r.get::<_,bool>(0)).map_err(err)?;
     if !valid {
         return Err("Incompatible or damaged snapshot".into());
     }
     rows(c)?;
+    snapshots::manifest(c)?;
     Ok(())
 }
 #[tauri::command]
 fn backup(db: State<Db>, action: String, name: String) -> Result<Value> {
+    if action == "automatic" {
+        return snapshots::automatic(&db);
+    }
+    if action == "local" {
+        let file = db.1.with_file_name("backup-folder.json");
+        if file.exists() {
+            std::fs::remove_file(file).map_err(|_| "Cannot reset backup preference")?;
+        }
+        return Ok(json!(true));
+    }
+    let path = snapshots::directory(&db)?;
+    if action == "location" {
+        return Ok(json!(path.display().to_string()));
+    }
     let mut c = db.0.lock().map_err(|_| "Database busy")?;
     match action.as_str() {
-        "create" => Ok(json!(snapshot(&c, &db.1)?)),
-        "history" => Ok(json!(std::fs::read_dir(&db.1)
+        "create" => Ok(json!(snapshot(&c, &path)?)),
+        "history" => Ok(json!(std::fs::read_dir(&path)
             .map_err(|_| "Backup directory unavailable")?
             .flatten()
             .filter_map(|e| e.file_name().into_string().ok())
@@ -154,20 +174,22 @@ fn backup(db: State<Db>, action: String, name: String) -> Result<Value> {
             .collect::<Vec<_>>())),
         "preview" | "restore" => {
             if !name
+                .strip_prefix("auto-")
+                .unwrap_or(&name)
                 .strip_suffix(".sqlite")
                 .is_some_and(|s| s.len() == 13 && s.bytes().all(|a| a.is_ascii_digit()))
             {
                 return Err("Invalid backup".into());
             }
             let src = Connection::open_with_flags(
-                db.1.join(name),
+                path.join(name),
                 rusqlite::OpenFlags::SQLITE_OPEN_READ_ONLY,
             )
             .map_err(err)?;
             validate(&src)?;
             if action == "preview" {
                 snapshot(&c, &db.1)?;
-                return Ok(json!(rows(&src)?.len()));
+                return snapshots::manifest(&src);
             }
             snapshot(&c, &db.1)?;
             let copy = rusqlite::backup::Backup::new(&src, &mut c).map_err(err)?;
@@ -190,7 +212,13 @@ fn main() {
             app.manage(Db(Mutex::new(c), path));
             Ok(())
         })
-        .invoke_handler(tauri::generate_handler![list, save, backup])
+        .invoke_handler(tauri::generate_handler![
+            list,
+            save,
+            backup,
+            attachments::files,
+            snapshots::folder
+        ])
         .run(tauri::generate_context!())
         .expect("Could not start CoreForm Studio");
 }
@@ -204,7 +232,7 @@ mod tests {
         open(&mut c).unwrap();
         let spool = json!({"kind":"Spools","id":"s","weight":100,"amount":250});
         let job = json!({"kind":"Jobs","id":"j","status":"Failed","printer":"p"});
-        let usage = json!({"kind":"Usage","id":"u","job":"j","spool":"s","weight":80});
+        let usage = json!({"kind":"Usage","id":"u","job":"j","spool":"s","weight":80,"amount":200});
         assert!(apply(&mut c, vec![spool.clone(), usage.clone()]).is_err());
         assert!(rows(&c).unwrap().is_empty());
         apply(
@@ -228,6 +256,14 @@ mod tests {
         );
         assert_eq!(rows(&c).unwrap().len(), 4);
         validate(&c).unwrap();
+        let reversal =
+            json!({"kind":"Adjustments","id":"undo","spool":"s","weight":80,"reverses":"u"});
+        apply(&mut c, vec![reversal.clone()]).unwrap();
+        let mut duplicate = reversal;
+        duplicate["id"] = json!("duplicate");
+        assert!(apply(&mut c, vec![duplicate]).is_err());
     }
 }
 
+#[cfg(test)]
+mod recovery_tests;

@@ -1,4 +1,19 @@
-# Development log
-Phase 0 — Windows build 26300, Node 26.15, npm 11.21, Git 2.44, Rust and Cargo 1.100.1 MSVC, WebView2 159. Missing linker on initial probe. Local openpyxl and Pillow installed. Audited 19 sheets and verified logo centers. No design directory. Git identity absent, use checkpoint-only local author. Next verify linker and desktop build.
+# Development log · 17 December 2026
 
-Phases 1�2 partial. Installed MSVC and SDK, resolved npm peer types, generated icons, compiled desktop shell. Rust ledger test passed including rollback and inventory checks. Desktop launch and restore verification pending.
+## Phase 0
+Read all 38 sections. Verified Windows build 26300, Node 26.15.0, npm 11.21.3, Rust and Cargo 1.100.1, WebView2 159 and Git 2.44. Initial link.exe probe failed. Installed Microsoft Build Tools 2022 and SDK via winget. Final probe succeeded. Installed Python readers under ignored .localtools. Both supplied transparent assets are square 2048 PNGs with #FFD400 centers. No separate design folder. Audited 19 sheets including seven hidden, 26 defined names and 300 compatibility wrappers. Protected references before checkpoint 838dcc0. No global Git identity changes.
+
+## Phases 1 and 2
+Resolved npm peer type conflict and Fontsource entry paths. Built Tauri 2, React 19, strict TypeScript, Vite and Tailwind. Generated real logo icons. Initial native repository checkpoint 43536d4. Fixed rusqlite backup signature. SQLite migrations, audit history, snapshot and attachment storage implemented. The schema uses shared record storage. See DATABASE_SCHEMA.md.
+
+## Phases 3 through 5
+Implemented sales forms, multi-item quotation conversion, linked payments and refunds. Added pricing, physical spools, usage and corrections, job costs, failed attempts, printer and service records. Added expenses, owner funds, financing, cash flow and installment dates. Corrected the hand-calculated rounded example and cash-report test setup. Added usage reversal and service interval reminders. Financial estimates and limitations are in FINANCIAL_LOGIC.md.
+
+## Phases 6 and 7
+Implemented period filtering, charts, reports, printable quotes, CSV and Excel downloads. Added V2 staged import and optional plan selection. Original workbook remains unchanged. Final default read-only preview found 39 staged records, 30 demo exclusions and 22 exceptions. Classifying the two inventory regions separately moved three planned rows from demo exclusions to exceptions. No business records imported. Backups include files. Optional automatic rotation is disabled by default.
+
+## Phases 8 and 9
+See TEST_REPORT.md for executed checks. Fixed an obsolete dependency graph during packaging by rebuilding with the current lockfile. Installed the 0.1.0 preview, verified startup and navigated the screens. Built 0.1.1 after additional checks. Keep the workbook as the operational source while acceptance work remains.
+
+## Resume
+Open KNOWN_ISSUES.md, then run npm ci, npm run lint, npm test, npm run build and cargo test --manifest-path src-tauri/Cargo.toml. Use an isolated Windows profile for end-to-end test entries. Start npm run tauri dev. Prioritize migration reconciliation and failure-path tests, verify the business decisions with the owner, then repeat the release and upgrade checks. Do not auto-import the workbook.
