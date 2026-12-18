@@ -1,31 +1,17 @@
 import { schedule } from "./schedule";
 import { useState, useEffect } from "react";
 import { createRoot } from "react-dom/client";
-import {
-  HashRouter,
-  NavLink,
-  useLocation,
-  useNavigate,
-} from "react-router-dom";
-import {
-  useReactTable,
-  getCoreRowModel,
-  getSortedRowModel,
-  getPaginationRowModel,
-  flexRender,
-  type ColumnDef,
-} from "@tanstack/react-table";
+import { HashRouter, useLocation, useNavigate } from "react-router-dom";
+import { Grid } from "./Grid";
+import { Gallery, Photo } from "./Gallery";
+import { Modal, Navigation, names, Timeline } from "./ui";
+import { Assistant } from "./Assistant";
+import { Sparkles, Layers } from "lucide-react";
+
 import { invoke } from "@tauri-apps/api/core";
-import {
-  PanelLeft,
-  Plus,
-  SunMoon,
-  Database,
-  Search,
-  ArrowUpDown,
-} from "lucide-react";
+import { PanelLeft, Plus, SunMoon, Database, Search } from "lucide-react";
 import { type Row, ledger, today } from "./domain";
-import { groups, fresh, locked, settings, machine } from "./schema";
+import { fresh, locked, settings, machine } from "./schema";
 import { Editor, convert } from "./Editor";
 import { Reports, Paper, describe, summary } from "./Reports";
 import { Attachments } from "./Attachments";
@@ -35,84 +21,7 @@ import "@fontsource-variable/inter/index.css";
 import "@fontsource-variable/manrope/index.css";
 import "@fontsource/jetbrains-mono/400.css";
 import "./style.css";
-const columns: ColumnDef<Row>[] = [
-  {
-    accessorKey: "id",
-    header: "Reference",
-    cell: (c) => <code>{String(c.getValue())}</code>,
-  },
-  { accessorKey: "date", header: "Date" },
-  {
-    id: "name",
-    accessorFn: (r) =>
-      r.name || r.sale || r.job || r.spool || r.account || r.type,
-    header: "Details",
-  },
-  {
-    id: "state",
-    accessorFn: (r) => r.status || r.type || r.method,
-    header: "Status / type",
-  },
-  { accessorKey: "summary", header: "Overview" },
-];
-function Grid({ data, select }: { data: Row[]; select: (r: Row) => void }) {
-  const t = useReactTable({
-    data,
-    columns,
-    getCoreRowModel: getCoreRowModel(),
-    getSortedRowModel: getSortedRowModel(),
-    getPaginationRowModel: getPaginationRowModel(),
-    autoResetPageIndex: false,
-  });
-  return (
-    <section>
-      <table>
-        <thead>
-          {t.getHeaderGroups().map((g) => (
-            <tr key={g.id}>
-              {g.headers.map((h) => (
-                <th key={h.id}>
-                  <button onClick={h.column.getToggleSortingHandler()}>
-                    {String(h.column.columnDef.header)}
-                    <ArrowUpDown />
-                  </button>
-                </th>
-              ))}
-              <th />
-            </tr>
-          ))}
-        </thead>
-        <tbody>
-          {t.getRowModel().rows.map((r) => (
-            <tr key={r.id}>
-              {r.getVisibleCells().map((c) => (
-                <td key={c.id}>
-                  {flexRender(c.column.columnDef.cell, c.getContext())}
-                </td>
-              ))}
-              <td>
-                <button onClick={() => select(r.original)}>View</button>
-              </td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-      {!data.length && <p>No matching records.</p>}
-      <footer>
-        {data.length} records{" "}
-        <button
-          disabled={!t.getCanPreviousPage()}
-          onClick={() => t.previousPage()}
-        >
-          Previous
-        </button>
-        <button disabled={!t.getCanNextPage()} onClick={() => t.nextPage()}>
-          Next
-        </button>
-      </footer>
-    </section>
-  );
-}
+import "./studio.css";
 function App() {
   useEffect(() => {
     const check = () =>
@@ -133,7 +42,18 @@ function App() {
     [message, notify] = useState(""),
     [small, collapse] = useState(false),
     [query, search] = useState("");
-  const [theme, change] = useState(localStorage.theme || "System");
+  const [priority, suggest] = useState("");
+  const [assistant, showAI] = useState<string | null>(null);
+  const [flat, reduce] = useState(localStorage.effects === "off");
+  const ask = (question = "") => showAI(question);
+  useEffect(() => {
+    document.documentElement.dataset.effects = flat ? "off" : "on";
+    localStorage.effects = flat ? "off" : "on";
+  }, [flat]);
+  useEffect(() => {
+    document.querySelector("main")?.scrollTo(0, 0);
+  }, [page]);
+  const [theme, change] = useState(localStorage.theme || "Dark");
   const [draft, setDraft] = useState<Row>(),
     [lines, seed] = useState<Row[]>([]),
     [view, select] = useState<Row>();
@@ -188,10 +108,7 @@ function App() {
     "Recovery",
     "Calculator",
   ].includes(page);
-  const data = l
-    .all(page)
-    .filter(matches)
-    .map((r) => ({ ...r, summary: summary(r, rows) }));
+  const data = l.all(page).filter(matches);
   const run = async (fn: () => Promise<void>) => {
     try {
       await fn();
@@ -204,37 +121,34 @@ function App() {
   return (
     <div className={"shell " + (small ? "small" : "")}>
       <aside inert={Boolean(view || draft)}>
-        <div className="brand">
-          <img className="dark" src="/dark.png" />
-          <img className="light" src="/light.png" />
-          <div>
-            COREFORM<small>STUDIO</small>
-          </div>
-        </div>
-        {Object.entries(groups).map(([group, items]) => (
-          <nav key={group}>
-            <small>{group}</small>
-            {items.map((k) => (
-              <NavLink
-                key={k}
-                className={page === k ? "chosen" : ""}
-                to={"/" + k}
-              >
-                {k}
-              </NavLink>
-            ))}
-          </nav>
-        ))}
+        <Navigation page={page} />
+        <button
+          className="aiStart"
+          title="CoreForm AI"
+          aria-label="CoreForm AI"
+          onClick={() => ask()}
+        >
+          <Sparkles />
+          <span>CoreForm AI</span>
+        </button>
       </aside>
       <main>
         <header className="top" inert={Boolean(view || draft)}>
           <button aria-label="Toggle sidebar" onClick={() => collapse(!small)}>
             <PanelLeft />
           </button>
-          <h1>{page}</h1>
+          <h1>{names[page] || page}</h1>
           <span className="online">
             <Database /> Local · {today()}
           </span>
+          <button
+            title="Reduce effects"
+            aria-label="Reduce effects"
+            aria-pressed={flat}
+            onClick={() => reduce(!flat)}
+          >
+            <Layers />
+          </button>
           <SunMoon />
           <select
             aria-label="Theme"
@@ -245,6 +159,16 @@ function App() {
               <option key={k}>{k}</option>
             ))}
           </select>
+          <button className="ask" onClick={() => ask()}>
+            <Sparkles />
+            Ask
+          </button>
+          {page === "Dashboard" && (
+            <button className="primary" onClick={() => edit(fresh("Orders"))}>
+              <Plus />
+              New order
+            </button>
+          )}
           {regular && !["Estimates", "Imports"].includes(page) && (
             <button
               className="primary"
@@ -256,6 +180,12 @@ function App() {
           )}
         </header>
         <div className="body">
+          {priority && page !== "Dashboard" && (
+            <button className="aiNotice" onClick={() => ask()}>
+              <Sparkles />
+              AI-selected priority · {priority}
+            </button>
+          )}
           <div className="printOnly">COREFORM STUDIO · {cfg.tagline}</div>
           {message && (
             <button className="toast" role="status" onClick={() => notify("")}>
@@ -302,11 +232,23 @@ function App() {
                     reporting.
                   </p>
                 )}
-                <Grid
-                  key={page + query}
-                  data={data}
-                  select={(a) => select(l.find(a.id))}
-                />
+                {["Products", "Orders", "Jobs", "Printers", "Spools"].includes(
+                  page,
+                ) ? (
+                  <Gallery
+                    key={page + query}
+                    {...{ page, rows, data, select }}
+                  />
+                ) : (
+                  <Grid
+                    key={page + query}
+                    data={data.map((r) => ({
+                      ...r,
+                      summary: summary(r, rows),
+                    }))}
+                    select={(a) => select(l.find(a.id))}
+                  />
+                )}
               </>
             ) : page === "Calculator" ? (
               <Calculator {...{ rows, commit, edit }} />
@@ -315,9 +257,18 @@ function App() {
             ) : page === "Migration" ? (
               <Migration {...{ rows, commit }} />
             ) : (
-              <Reports key={page} {...{ page, rows }} />
+              <Reports
+                priority={priority}
+                ask={ask}
+                key={page}
+                {...{ page, rows }}
+              />
             )}
           </div>
+          <Assistant
+            {...{ rows, page, edit, suggest, question: assistant }}
+            close={() => showAI(null)}
+          />
           {draft && (
             <Editor
               record={draft}
@@ -328,13 +279,22 @@ function App() {
             />
           )}
           {view && (
-            <dialog open>
+            <Modal
+              key={view.id}
+              label={view.id}
+              close={() => select(undefined)}
+            >
               <header>
                 <h2>{view.id}</h2>
                 <button onClick={() => select(undefined)}>Close</button>
               </header>
               {quote ? <Paper r={view} rows={rows} /> : null}
               <div className="internal">
+                {view.kind === "Products" && <Photo id={view.id} />}
+                {["Jobs", "Orders"].includes(view.kind) && (
+                  <Timeline record={view} />
+                )}
+
                 {Object.entries(describe(view)).map(([k, v]) => (
                   <div className="pair" key={k}>
                     {k}
@@ -464,7 +424,7 @@ function App() {
                   </button>
                 )}
               </footer>
-            </dialog>
+            </Modal>
           )}
         </div>
       </main>

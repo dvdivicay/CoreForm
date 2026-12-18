@@ -24,3 +24,11 @@ Verified master and the empty origin. Reviewed outgoing history and expanded pri
 ## Migration reconciliation · 0.1.2
 
 Verified origin/master at d714cc5. Added comparison and export of projected balances, five pricing samples, duplicate and date checks, and exclusion of incomplete orders. Lint, 19 frontend tests, 4 Rust tests, production build, upgrade and two launch checks passed. No business data imported. Remaining work includes secondary purchase logs, credit notes and verification of the source exceptions.
+
+## Studio redesign 0.2.0, 18 December 2026
+
+Worked on feature/studio-redesign from origin/master at 880191d. Audited the existing shell, business logic, local schema and branding. Kept the private original specification outside Git and removed the source URL from the repository copy.
+
+Implemented the glass themes, compact navigation, dashboard, trends, card and table workflows, graphical calculator, original printer illustration, dynamic filament spools, attachment previews and on-demand STL inspection. Added CoreForm AI with explicit local model selection, offline lookups, validated tool choices and draft review. Retained the storage schema, ledger and pricing formulas.
+
+Verified lint, 25 frontend tests, TypeScript, production build, 7 Rust tests, 15 browser captures across four sizes, NSIS packaging and two installed launches. The pre-upgrade snapshot matched every SQLite table after both launches. No workbook import. See TEST_REPORT.md for evidence and KNOWN_ISSUES.md for remaining migration, model and release checks.

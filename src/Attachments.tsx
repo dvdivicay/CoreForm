@@ -1,6 +1,8 @@
 import { invoke } from "@tauri-apps/api/core";
-import { useEffect, useState } from "react";
+import { useEffect, useState, lazy, Suspense } from "react";
+const Model = lazy(() => import("./Model"));
 export function Attachments({ owner }: { owner: string }) {
+  const [model, preview] = useState("");
   const [names, list] = useState<string[]>([]),
     [message, show] = useState("");
   useEffect(() => {
@@ -28,12 +30,27 @@ export function Attachments({ owner }: { owner: string }) {
             })
               .then((a) => {
                 list(a);
+                window.dispatchEvent(
+                  new CustomEvent("file-added", { detail: owner }),
+                );
                 show("Attached");
               })
               .catch((e) => show(String(e)));
           reader.readAsDataURL(f);
         }}
       />
+      {names
+        .filter((n) => /\.stl$/i.test(n))
+        .map((n) => (
+          <button key={n} onClick={() => preview(model === n ? "" : n)}>
+            {model === n ? "Close preview" : "Inspect " + n}
+          </button>
+        ))}
+      {model && (
+        <Suspense fallback={<p>Loading viewer…</p>}>
+          <Model key={model} owner={owner} name={model} />
+        </Suspense>
+      )}
       {names.map((name) => (
         <button
           key={name}

@@ -1,6 +1,7 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 mod attachments;
 mod checks;
+mod local_model;
 mod snapshots;
 use rusqlite::{params, Connection};
 use serde_json::{json, Value};
@@ -217,6 +218,7 @@ fn main() {
             save,
             backup,
             attachments::files,
+            local_model::local_model,
             snapshots::folder
         ])
         .run(tauri::generate_context!())

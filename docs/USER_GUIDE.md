@@ -11,3 +11,13 @@ Use only synthetic records for evaluation. Confirm settings, dates and machine c
 7. Filter dashboard and reports by period. Snapshot figures are labeled separately. Export CSV or Excel and use print for PDF. Check the Windows download destination. Use Recovery before major changes.
 
 The theme selector supports Light, Dark and System. The sidebar toggle frees space on smaller laptops. Click column headings to sort and View for linked records.
+
+## Studio workspace
+
+Use the date controls above the dashboard to change totals. Choose Cash flow on the trend panel to compare money in and out. The chart always spans six months through the end date. Stock, production queues and deadlines show the current state.
+
+Switch between cards and tables on products, filament stock, orders, print jobs and printers. Open a product to attach an image or STL file. Choose Inspect to load the model. Drag to orbit, scroll to zoom or use the buttons and Reset view. Use Escape to leave a dialog.
+
+Use the layers control in the header to reduce visual effects. Theme and effects are remembered on this device.
+
+Open Ask to use [CoreForm AI](AI_INTEGRATION.md). Offline lookup works without setup. Choose a product under Context and ask for a quotation. Review the draft, choose a customer and check all amounts before saving. Close the editor without saving to discard it. Clear conversation erases the panel history.

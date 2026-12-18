@@ -21,3 +21,9 @@ For every milestone
 5. Push the verified commit to the current branch on the existing origin. Compare git rev-parse HEAD with git ls-remote origin refs/heads/<branch>. Report failures.
 
 Never force-push, rewrite remote history or overwrite remote changes without explicit user approval. Stop a divergent push and preserve both histories.
+
+## Studio interface and local AI
+
+Follow docs/DESIGN_SYSTEM.md and docs/AI_INTEGRATION.md. Use synthetic fixtures for layout review. Run npm run test:layout with Chrome and inspect the local captures after visual changes. Test reduced effects and both themes. Keep the STL viewer lazy and preserve table access and printable details.
+
+Default to offline lookup. Keep inference opt-in and restricted to the local runtime. Route questions through bounded read-only tools, validate model choices and derive every financial result from tested domain code. Never execute model SQL or post a draft without explicit user action. Keep private links and prompts out of version control.

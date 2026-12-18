@@ -1,13 +1,5 @@
 import { useState } from "react";
-import {
-  BarChart,
-  Bar,
-  CartesianGrid,
-  XAxis,
-  YAxis,
-  Tooltip,
-  ResponsiveContainer,
-} from "recharts";
+import { Pulse, Trend } from "./Pulse";
 import { type Row, ledger, money, num, sum, today } from "./domain";
 import { tokens, key, scale } from "./schema";
 export function summary(r: Row, rows: Row[]) {
@@ -156,7 +148,17 @@ export function Paper({ r, rows }: { r: Row; rows: Row[] }) {
     </article>
   );
 }
-export function Reports({ rows, page }: { rows: Row[]; page: string }) {
+export function Reports({
+  rows,
+  page,
+  priority,
+  ask,
+}: {
+  rows: Row[];
+  page: string;
+  priority: string;
+  ask: (q: string) => void;
+}) {
   const l = ledger(rows),
     now = today(),
     cfg = l.find("business");
@@ -181,22 +183,6 @@ export function Reports({ rows, page }: { rows: Row[]; page: string }) {
     .filter((i) => !i.paid)
     .sort((a, b) => a.due.localeCompare(b.due));
   const days = 1 + (Date.parse(to) - Date.parse(from)) / 86400000;
-  const monthly = Array.from({ length: 6 }, (_, i) => {
-    const d = new Date(to + "T00:00Z");
-    d.setUTCDate(1);
-    d.setUTCMonth(d.getUTCMonth() - 5 + i);
-    const month = d.toISOString().slice(0, 7),
-      x = l.metrics(
-        month + "-01",
-        month === to.slice(0, 7) ? to : month + "-31",
-      );
-    return {
-      month,
-      sales: x.sales / 100,
-      expenses: x.expenses / 100,
-      profit: x.profit / 100,
-    };
-  });
   const reports: Record<string, Row[]> = {
     Sales: earned,
     "Cash flow": l.flows.filter((r) => within(r.date)),
@@ -218,7 +204,9 @@ export function Reports({ rows, page }: { rows: Row[]; page: string }) {
       .all(k)
       .filter((r) => within(k === "Installments" ? r.due : r.date));
   reports["Product profitability"] = [];
-  const productRows = l.all("Products").map((p) => {
+  const productRows = (
+    type === "Product profitability" ? l.all("Products") : []
+  ).map((p) => {
     let revenue = 0,
       profit = 0,
       units = 0;
@@ -243,7 +231,7 @@ export function Reports({ rows, page }: { rows: Row[]; page: string }) {
   const data: Record<string, string | number>[] =
     type === "Product profitability"
       ? productRows
-      : reports[type].map((r) => ({
+      : (page === "Dashboard" ? [] : reports[type]).map((r) => ({
           ID: r.id,
           Date: r.date,
           Module: r.kind,
@@ -268,7 +256,8 @@ export function Reports({ rows, page }: { rows: Row[]; page: string }) {
   const [err, show] = useState("");
   return (
     <>
-      <div className="toolbar">
+      <div className="toolbar period">
+        <h2>{page === "Dashboard" ? "Studio overview" : "Reporting period"}</h2>
         <input
           aria-label="Start"
           type="date"
@@ -283,6 +272,22 @@ export function Reports({ rows, page }: { rows: Row[]; page: string }) {
         />
         {["Day", "Week", "Month", "Year"].map((k) => (
           <button
+            aria-pressed={
+              to === now &&
+              from ===
+                (k === "Month"
+                  ? now.slice(0, 7) + "-01"
+                  : k === "Year"
+                    ? now.slice(0, 4) + "-01-01"
+                    : k === "Day"
+                      ? now
+                      : new Date(
+                          Date.parse(now) -
+                            ((new Date(now).getUTCDay() + 6) % 7) * 86400000,
+                        )
+                          .toISOString()
+                          .slice(0, 10))
+            }
             key={k}
             onClick={() => {
               end(now);
@@ -306,180 +311,180 @@ export function Reports({ rows, page }: { rows: Row[]; page: string }) {
         <p role="alert">Invalid range</p>
       ) : (
         <>
-          <h3>
-            {from} — {to} · PHP
-          </h3>
-          {cards({
-            "Earned revenue": money(m.sales),
-            "Net collections": money(m.collections),
-            "Gross profit": money(m.gross),
-            "Operating costs": money(m.expenses),
-            "Net operating profit": money(m.profit),
-            "Opening cash": money(m.opening),
-            "Closing cash": money(m.cash),
-          })}
           {page === "Dashboard" ? (
             <>
-              <section>
-                <h3>Six months through {to} · PHP</h3>
-                <p>
-                  ● Sales　<span className="muted">● Expenses</span>　◯ Profit
-                </p>
-                <ResponsiveContainer width="100%" height={180}>
-                  <BarChart data={monthly}>
-                    <CartesianGrid vertical={false} stroke="var(--line)" />
-                    <XAxis dataKey="month" />
-                    <YAxis />
-                    <Tooltip contentStyle={{ background: "var(--panel)" }} />
-                    <Bar dataKey="sales" fill="#ffd400" />
-                    <Bar dataKey="expenses" fill="#888" />
-                    <Bar dataKey="profit" fill="var(--text)" />
-                  </BarChart>
-                </ResponsiveContainer>
-              </section>
-              <h3>Production · selected period</h3>
-              {cards({
-                Successful: success,
-                Failed: failed,
-                "Success rate":
-                  success + failed
-                    ? ((100 * success) / (success + failed)).toFixed(1) + "%"
+              <Pulse {...{ rows, from, to, ask, priority }} />
+              <details className="advanced">
+                <summary>All metrics & activity</summary>
+                <h3>Production · selected period</h3>
+                {cards({
+                  Successful: success,
+                  Failed: failed,
+                  "Success rate":
+                    success + failed
+                      ? ((100 * success) / (success + failed)).toFixed(1) + "%"
+                      : "—",
+                  Hours: hours.toFixed(1),
+                  "Utilization (24 h)": l.all("Printers").length
+                    ? (
+                        (100 * hours) /
+                        (24 * days * l.all("Printers").length)
+                      ).toFixed(2) + "%"
                     : "—",
-                Hours: hours.toFixed(1),
-                "Utilization (24 h)": l.all("Printers").length
-                  ? (
-                      (100 * hours) /
-                      (24 * days * l.all("Printers").length)
-                    ).toFixed(2) + "%"
-                  : "—",
-                "Consumed (g)":
-                  sum(
-                    reports.Usage.filter((r) => !l.reversed.has(r.id)),
-                    (r) => r.weight,
-                  ) / 1000,
-              })}
-              <h3>Order status · all orders</h3>
-              {cards(
-                Object.fromEntries(
-                  Array.from(new Set(orders.map((o) => o.status))).map((k) => [
-                    k,
-                    orders.filter((o) => o.status === k).length,
-                  ]),
-                ),
-              )}
-              <h3>Current position · {now}</h3>
-              {cards({
-                "Working capital": money(current.cash - num(cfg, "protected")),
-                Reserve: money(num(cfg, "protected")),
-                Advances: money(
-                  sum(orders, (o) =>
-                    Math.max(
-                      0,
-                      l.collected(o) - (l.recognized(o) ? l.value(o) : 0),
+                  "Consumed (g)":
+                    sum(
+                      reports.Usage.filter((r) => !l.reversed.has(r.id)),
+                      (r) => r.weight,
+                    ) / 1000,
+                })}
+                <h3>Order status · all orders</h3>
+                {cards(
+                  Object.fromEntries(
+                    Array.from(new Set(orders.map((o) => o.status))).map(
+                      (k) => [k, orders.filter((o) => o.status === k).length],
                     ),
                   ),
-                ),
-                Receivable: money(
-                  sum(orders.filter(l.recognized), (o) =>
-                    Math.max(0, l.balance(o)),
+                )}
+                <h3>Current position · {now}</h3>
+                {cards({
+                  "Working capital": money(
+                    current.cash - num(cfg, "protected"),
                   ),
-                ),
-                Orders: orders.length,
-                Completed: orders.filter(l.recognized).length,
-                Pending: active.length,
-                Overdue: active.filter((o) => o.due && o.due < now).length,
-                "Awaiting payment": orders.filter(
-                  (o) => o.status !== "Cancelled" && l.balance(o) > 0,
-                ).length,
-                "Filament (g)": sum(stock, l.stock) / 1000,
-                "Stock value": money(sum(stock, (r) => l.cost(r, l.stock(r)))),
-                "Low stock": stock.filter(
-                  (r) => l.stock(r) <= num(r, "threshold"),
-                ).length,
-                Empty: stock.filter((r) => !l.stock(r)).length,
-                Financing: money(sum(l.all("Financing"), l.financing)),
-                "Installments overdue": debt.filter((i) => i.due < now).length,
-                "Due this month": debt.filter((i) =>
-                  i.due.startsWith(now.slice(0, 7)),
-                ).length,
-                "Average progress": l.all("Milestones").length
-                  ? Math.round(
-                      sum(l.all("Milestones"), (i) => num(i, "progress")) /
-                        l.all("Milestones").length,
-                    ) + "%"
-                  : "—",
-                "Next due": debt[0]?.due || "—",
-                "Installments paid": l.all("Installments").length - debt.length,
-                "Milestones done":
-                  l.all("Milestones").filter((r) => r.status === "Completed")
-                    .length +
-                  " / " +
-                  l.all("Milestones").length,
-                "Monthly target": cfg.target
-                  ? Math.round(
-                      (100 * l.metrics(now.slice(0, 7) + "-01", now).sales) /
-                        num(cfg, "target"),
-                    ) + "%"
-                  : "Unset",
-              })}
-              <section>
-                <h3>Upcoming deadlines and service</h3>
-                {l
-                  .all("Printers")
-                  .filter((p) => p.interval)
-                  .map((p) => {
-                    const meter = sum(
-                      l.all("Jobs").filter((j) => j.printer === p.id),
-                      (j) => num(j, "hours") + num(j, "minutes") / 60,
-                    );
-                    const last = Math.max(
-                      0,
-                      ...l
-                        .all("Service")
-                        .filter((s) => s.printer === p.id)
-                        .map((s) => num(s, "meter")),
-                    );
-                    const left = last + num(p, "interval") - meter;
-                    return (
-                      <div className="pair" key={p.id}>
-                        {p.name}
+                  Reserve: money(num(cfg, "protected")),
+                  Advances: money(
+                    sum(orders, (o) =>
+                      Math.max(
+                        0,
+                        l.collected(o) - (l.recognized(o) ? l.value(o) : 0),
+                      ),
+                    ),
+                  ),
+                  Receivable: money(
+                    sum(orders.filter(l.recognized), (o) =>
+                      Math.max(0, l.balance(o)),
+                    ),
+                  ),
+                  Orders: orders.length,
+                  Completed: orders.filter(l.recognized).length,
+                  Pending: active.length,
+                  Overdue: active.filter((o) => o.due && o.due < now).length,
+                  "Awaiting payment": orders.filter(
+                    (o) => o.status !== "Cancelled" && l.balance(o) > 0,
+                  ).length,
+                  "Filament (g)": sum(stock, l.stock) / 1000,
+                  "Stock value": money(
+                    sum(stock, (r) => l.cost(r, l.stock(r))),
+                  ),
+                  "Low stock": stock.filter(
+                    (r) => l.stock(r) <= num(r, "threshold"),
+                  ).length,
+                  Empty: stock.filter((r) => !l.stock(r)).length,
+                  Financing: money(sum(l.all("Financing"), l.financing)),
+                  "Installments overdue": debt.filter((i) => i.due < now)
+                    .length,
+                  "Due this month": debt.filter((i) =>
+                    i.due.startsWith(now.slice(0, 7)),
+                  ).length,
+                  "Average progress": l.all("Milestones").length
+                    ? Math.round(
+                        sum(l.all("Milestones"), (i) => num(i, "progress")) /
+                          l.all("Milestones").length,
+                      ) + "%"
+                    : "—",
+                  "Next due": debt[0]?.due || "—",
+                  "Installments paid":
+                    l.all("Installments").length - debt.length,
+                  "Milestones done":
+                    l.all("Milestones").filter((r) => r.status === "Completed")
+                      .length +
+                    " / " +
+                    l.all("Milestones").length,
+                  "Monthly target": cfg.target
+                    ? Math.round(
+                        (100 * l.metrics(now.slice(0, 7) + "-01", now).sales) /
+                          num(cfg, "target"),
+                      ) + "%"
+                    : "Unset",
+                })}
+                <section>
+                  <h3>Upcoming deadlines and service</h3>
+                  {l
+                    .all("Printers")
+                    .filter((p) => p.interval)
+                    .map((p) => {
+                      const meter = sum(
+                        l.all("Jobs").filter((j) => j.printer === p.id),
+                        (j) => num(j, "hours") + num(j, "minutes") / 60,
+                      );
+                      const last = Math.max(
+                        0,
+                        ...l
+                          .all("Service")
+                          .filter((s) => s.printer === p.id)
+                          .map((s) => num(s, "meter")),
+                      );
+                      const left = last + num(p, "interval") - meter;
+                      return (
+                        <div className="pair" key={p.id}>
+                          {p.name}
+                          <span>
+                            {left <= 0
+                              ? "Service due"
+                              : left.toFixed(1) + " h until service"}
+                          </span>
+                        </div>
+                      );
+                    })}
+                  {[...active, ...l.all("Service"), ...debt]
+                    .filter((r) => r.due)
+                    .sort((a, b) => a.due.localeCompare(b.due))
+                    .slice(0, 6)
+                    .map((r) => (
+                      <div className="pair" key={r.id}>
+                        {r.name || r.id}
                         <span>
-                          {left <= 0
-                            ? "Service due"
-                            : left.toFixed(1) + " h until service"}
+                          {r.due} {r.due < now ? " · Overdue" : ""}
                         </span>
                       </div>
-                    );
-                  })}
-                {[...active, ...l.all("Service"), ...debt]
-                  .filter((r) => r.due)
-                  .sort((a, b) => a.due.localeCompare(b.due))
-                  .slice(0, 6)
-                  .map((r) => (
-                    <div className="pair" key={r.id}>
-                      {r.name || r.id}
-                      <span>
-                        {r.due} {r.due < now ? " · Overdue" : ""}
-                      </span>
-                    </div>
-                  ))}
-              </section>
-              <div className="grid grid-cols-2 gap-4">
-                {[orders, l.flows].map((a, i) => (
-                  <section key={i}>
-                    <h3>Recent {i ? "transactions" : "orders"}</h3>
-                    {a.slice(0, 5).map((r) => (
-                      <div key={r.id} className="pair">
-                        {r.name || r.id}
-                        <span>{i ? money(r.amount) : r.status}</span>
-                      </div>
                     ))}
-                  </section>
-                ))}
-              </div>
+                </section>
+                <div className="grid grid-cols-2 gap-4">
+                  {[orders, l.flows].map((a, i) => (
+                    <section key={i}>
+                      <h3>Recent {i ? "transactions" : "orders"}</h3>
+                      {a.slice(0, 5).map((r) => (
+                        <div key={r.id} className="pair">
+                          {r.name || r.id}
+                          <span>{i ? money(r.amount) : r.status}</span>
+                        </div>
+                      ))}
+                    </section>
+                  ))}
+                </div>
+              </details>
             </>
           ) : (
             <>
+              <h3>
+                {from} — {to} · PHP
+              </h3>
+              {cards({
+                "Earned revenue": money(m.sales),
+                "Net collections": money(m.collections),
+                "Gross profit": money(m.gross),
+                "Operating costs": money(m.expenses),
+                "Net operating profit": money(m.profit),
+                "Opening cash": money(m.opening),
+                "Closing cash": money(m.cash),
+              })}
+              <section>
+                <h2>
+                  {page === "Cash flow"
+                    ? "Cash movements"
+                    : "Revenue and profit"}
+                </h2>
+                <Trend rows={rows} to={to} flow={page === "Cash flow"} />
+              </section>
               <div className="toolbar">
                 <select value={type} onChange={(e) => choose(e.target.value)}>
                   {Object.keys(reports).map((k) => (
@@ -515,7 +520,7 @@ export function Reports({ rows, page }: { rows: Row[]; page: string }) {
                 </thead>
                 <tbody>
                   {data.map((r) => (
-                    <tr key={r.ID}>
+                    <tr key={r.ID || r.SKU}>
                       {Object.entries(r).map(([k, v]) => (
                         <td key={k}>{v}</td>
                       ))}

@@ -1,6 +1,6 @@
 [package]
 name="coreform-studio"
-version="0.1.2"
+version="0.2.0"
 edition="2021"
 [build-dependencies]
 tauri-build= { version = "2", features = [] }
@@ -10,6 +10,7 @@ rusqlite= {version="0.37",features= ["bundled", "backup", "serde_json"] }
 serde_json="1"
 base64="0.22"
 rfd="0.15"
+reqwest= {version="0.13.5",default-features=false,features= ["json"] }
 [profile.dev]
 debug=0
 incremental=false

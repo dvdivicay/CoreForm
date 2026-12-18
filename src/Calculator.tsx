@@ -1,3 +1,4 @@
+import { CostChart } from "./CostChart";
 import { useState } from "react";
 import {
   calculate,
@@ -11,6 +12,24 @@ import {
 } from "./domain";
 import { fresh, labels } from "./schema";
 import type { Commit } from "./Editor";
+const costLabels: Record<string, string> = {
+  kgPrice: "PHP per kg",
+  fee: "CAD selling fee",
+  design: "CAD labor",
+  post: "Post-processing",
+  step: "Round unit up",
+  pack: "Packaging",
+  finish: "Finishing labor",
+  cost: "Total cost",
+  perUnit: "Cost per unit",
+  unit: "Unit selling price",
+  total: "Order revenue",
+  target: "Before minimum",
+  perGram: "Cost per gram",
+  perHour: "Cost per hour",
+  achieved: "Achieved margin",
+  allowance: "Failure allowance",
+};
 export function Calculator({
   rows,
   commit,
@@ -129,7 +148,9 @@ export function Calculator({
         <div className="grid grid-cols-4 gap-3">
           {Object.entries(p).map(([k, v]) => (
             <label key={k}>
-              {k === "margin" && markup ? "Markup %" : labels[k] || k}
+              {k === "margin" && markup
+                ? "Markup %"
+                : costLabels[k] || labels[k] || k}
               <input
                 type="number"
                 min="0"
@@ -144,7 +165,7 @@ export function Calculator({
           <div key={i} className="flex gap-3">
             {(["grams", "kgPrice"] as const).map((k) => (
               <label key={k}>
-                {k}
+                {costLabels[k] || k}
                 <input
                   type="number"
                   value={a[k]}
@@ -187,16 +208,20 @@ export function Calculator({
         <h2>Cost breakdown</h2>
         {out ? (
           <>
-            {Object.entries(out).map(([k, v]) => (
-              <div key={k} className="pair">
-                <span>{k}</span>
-                <strong>
-                  {["achieved", "markup"].includes(k)
-                    ? (100 * v).toFixed(2) + "%"
-                    : money(v)}
-                </strong>
-              </div>
-            ))}
+            <CostChart out={out} />
+            <details>
+              <summary>Detailed calculations</summary>
+              {Object.entries(out).map(([k, v]) => (
+                <div key={k} className="pair">
+                  <span>{costLabels[k] || k}</span>
+                  <strong>
+                    {["achieved", "markup"].includes(k)
+                      ? (100 * v).toFixed(2) + "%"
+                      : money(v)}
+                  </strong>
+                </div>
+              ))}
+            </details>
             <footer>
               <button
                 disabled={!name}

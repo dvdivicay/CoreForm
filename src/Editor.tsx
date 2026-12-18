@@ -1,3 +1,4 @@
+import { Modal } from "./ui";
 import { useState } from "react";
 import { useForm } from "react-hook-form";
 import { X, Plus } from "lucide-react";
@@ -114,13 +115,7 @@ export function Editor({
     );
   }
   return (
-    <dialog
-      open
-      aria-label={kind}
-      onKeyDown={(e) => {
-        if (e.key === "Escape") close();
-      }}
-    >
+    <Modal close={close} label={kind}>
       <form
         onSubmit={handleSubmit(async (values) => {
           try {
@@ -226,7 +221,7 @@ export function Editor({
           </button>
         </footer>
       </form>
-    </dialog>
+    </Modal>
   );
 }
 export function convert(r: Row, rows: Row[]) {
