@@ -117,8 +117,11 @@ export class Session {
   async hear(id: number, p: Preferences, kind: "wake" | "listen" | "test") {
     this.move("INITIALIZING");
     this.io = new AudioIO(this.meter);
-    const data = await this.io.capture(p, kind === "test", () =>
-      this.move(kind === "wake" ? "WAKE_WORD_LISTENING" : "LISTENING"),
+    const data = await this.io.capture(
+      p,
+      kind === "test",
+      () => this.move(kind === "wake" ? "WAKE_WORD_LISTENING" : "LISTENING"),
+      kind === "wake",
     );
     if (!this.current(id)) return;
     if (kind === "test") {

@@ -228,6 +228,10 @@ const { chromium } = require("playwright-core");
     const root = "http://127.0.0.1:5198/";
     await page.goto(root);
     await page.waitForSelector(".floor");
+    await capture("welcome");
+    await page
+      .getByRole("button", { name: "Open Studio", exact: true })
+      .click();
     await capture("dashboard");
     await page.getByLabel("Chart", { exact: true }).selectOption("Cash flow");
     await page.locator(".recharts-bar").first().waitFor();
@@ -289,6 +293,10 @@ const { chromium } = require("playwright-core");
     await page.setViewportSize({ width: 1240, height: 710 });
     await page.goto(root + "?empty#/Dashboard");
     await page.waitForSelector(".floor");
+    await capture("welcome-empty");
+    await page
+      .getByRole("button", { name: "Open Studio", exact: true })
+      .click();
     await capture("empty");
     await page.getByText("New order").click();
     await capture("editor");
@@ -297,6 +305,9 @@ const { chromium } = require("playwright-core");
     await page.getByLabel("Reduce effects").click();
     await page.setViewportSize({ width: 900, height: 600 });
     await capture("compact");
+    await page.getByLabel("Welcome screen").click();
+    await capture("welcome-compact");
+    await page.keyboard.press("Escape");
     await page.getByRole("button", { name: "Ask", exact: true }).click();
     await capture("voice-compact");
     assert.equal(

@@ -1,16 +1,26 @@
 # Core Voice Intelligence
 
+## Welcome and automatic listening
+
+Each launch shows the local time and workshop counts. **Open Studio** or Escape enters the workspace. Select the CoreForm logo to return to the welcome screen. **Briefing** turns the startup summary on or off. Enabling it here also enables speech, unmutes Core and restores audible volume if it was zero.
+
+Select **Listen for Hey Core on launch** to enable voice and switch to wake mode. Grant microphone permission when requested. Wait until the briefing ends and the screen says **Say “Hey Core”** or **Hey Core active**. Say **Hey Core** by itself. Wait for **Listening**, then ask a question such as “Show me my pending orders.” Check the transcript and press Send if review is enabled. Windows desktop speech handles this locally, including when local inference is off.
+
+**Stop** pauses automatic listening until Resume or restart. Switching away, minimizing Studio or opening a record dialog releases the microphone. Automatic listening resumes in the foreground when the dialog is closed. Opening Ask manually lets you type. Close the assistant to return to automatic listening. To keep the microphone off on future launches, clear the launch checkbox. Changing activation mode or disabling voice also clears it.
+
+If you see **Microphone unavailable**, check the input and permissions in Voice settings and Windows. Test the microphone, then use **Test recognition** with an English sentence. A successful sound check alone cannot verify word recognition.
+
 ## First use
 
-Open **Ask**, then the sliders button labeled **Voice settings**. Voice interaction is off until enabled. Start with **Test speaker** and **Test microphone**. Choose a microphone after granting Windows and WebView2 permission. Some devices only appear by name after access is granted. **Test recognition** transcribes a sample without running a business tool. Choose a Windows voice, speed, volume and output. The automatic setting prefers a supported English male desktop voice, with a slightly slower rate. Use the Windows default output if device selection is unavailable.
+Open **Ask**, then the sliders button labeled **Voice settings**. Voice interaction is off by default. Start with **Test speaker** and **Test microphone**. Choose a microphone after granting Windows and WebView2 permission. Some devices only appear by name after access is granted. **Test recognition** transcribes a sample without running a business tool. Choose a Windows voice, speed, volume and output. The automatic setting prefers a supported English male desktop voice, with a slightly slower rate. Use the Windows default output if device selection is unavailable.
 
-Use the microphone button or F8 while Studio has focus. The shortcut can be changed. Wait for the listening indicator. Speak, then pause. With review on, check the transcript, correct the text and press Send. Low confidence prompts require review even if automatic submission is selected.
+For manual activation, use the microphone button or F8 while Studio has focus. The shortcut can be changed. Wait for the listening indicator. Speak, then pause. With review on, check the transcript, correct the text and press Send. Low confidence prompts require review even if automatic submission is selected.
 
 - **Push to talk** listens for one utterance.
-- **Wake word** starts a visible foreground session. Say “Hey Core” or “Okay Core” separately. Wait for the spoken cue or listening indicator, then ask the question. A failed detection or timeout ends capture. This does not authenticate the speaker.
+- **Wake word** starts a visible foreground session. Say “Hey Core” or “Okay Core” separately. Wait for the spoken cue or listening indicator, then ask the question. An unrecognized phrase starts another attempt. Waiting for a wake phrase has no silence timeout. The question after the cue still has a timeout. This does not authenticate the speaker.
 - **Continuous** resumes listening after a reply. Disable transcript review for hands-free turns. A draft pauses the session for visual review. With the microphone active, say “Core, end conversation” to stop. During playback use Stop or the shortcut to interrupt. The microphone is closed during synthesis and playback to prevent feedback.
 
-The square button, Escape, closing the panel or switching focus away from Studio stops the session. Disable voice entirely in settings. Muting controls speech output. Startup briefings and save confirmations have independent opt-ins. Spoken business information can be heard by others nearby.
+The square button stops the session. Escape closes the assistant. If launch listening is enabled, closing the assistant returns to wake mode unless paused. Disable voice entirely in settings. Muting controls speech output. Startup briefings and save confirmations have independent opt-ins. Spoken business information can be heard by others nearby.
 
 ## Working with records
 
@@ -22,7 +32,7 @@ For a custom quotation give grams, material or spool ID and duration. Check mach
 
 ## Implementation
 
-The WebView captures mono audio only after activation. The audio worklet groups samples into 32 ms frames at 16 kHz. An adaptive energy threshold, short pre-roll and silence timer segment speech. Each segment is bounded to about 29 seconds. The listening timeout is separate. Recognition and playback use separate audio sessions. The orb responds to measured input amplitude or the playback analyser. Local synthesis prepares the next chunk during playback. Motion follows the Studio accessibility controls.
+The WebView captures mono audio only after activation. The audio worklet groups samples into 32 ms frames at 16 kHz. An adaptive energy threshold, short pre-roll and silence timer segment speech. Each segment is bounded to about 29 seconds. The question timeout is separate. Wake capture limits end silence to 650 ms. Recognition and playback use separate audio sessions. The orb responds to measured input amplitude or the playback analyser. Local synthesis prepares the next chunk during playback. Motion follows the Studio accessibility controls.
 
 A fixed C# helper uses the Windows .NET Framework System.Speech APIs. Cargo compiles it under ignored gen and Tauri bundles it as a resource. Rust launches only that fixed helper without a shell. Messages pass over private pipes. Neither audio nor text is placed on a command line. The bridge accepts only catalog, synthesis, dictation and wake grammar requests. Timeouts and cancellation terminate the child process. There is no raw recording store.
 
@@ -32,4 +42,4 @@ Session controls invalidate stale responses. The active model request is abortab
 
 ## Verification
 
-Run the locked Rust tests first to compile the speech bridge. Run npm run test:voice on Windows with Chrome, US English desktop recognition and a local voice installed. This test injects audio generated in memory, uses the real Windows helper and muted browser playback, and substitutes a synthetic Studio list. It checks the microphone track lifecycle, speech, navigation, wake phrase, continuous mode, unavailability, preference reload and absence of saves. Do not point tests at a production profile.
+Run the locked Rust tests first to compile the speech bridge. Run npm run test:voice on Windows with Chrome, US English desktop recognition and a local voice installed. This test mixes generated clips with a silent synthetic input on the worklet clock. It uses the real Windows helper, muted browser playback and a synthetic Studio list. It checks the microphone track lifecycle, speech, navigation, wake phrase, continuous mode, unavailability, preference reload and absence of saves. Do not point tests at a production profile.

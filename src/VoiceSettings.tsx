@@ -173,11 +173,12 @@ export function VoiceSettings({
     <div className="voiceSettings">
       <h2>Core Voice Intelligence</h2>
       <p>
-        Microphone off until you start a session. Capture stops on cancel,
-        timeout, closing Core or leaving Studio. Audio stays in memory. A wake
-        phrase does not identify the speaker.
+        Local audio stays in memory. Automatic wake listening pauses outside
+        Studio and in record dialogs. A wake phrase does not identify the
+        speaker.
       </p>
       {toggle("enabled", "Enable voice interaction")}
+      {toggle("wakeOnLaunch", "Listen for Hey Core on launch")}
       {toggle("review", "Review transcripts before sending")}
       {select("mode", "Activation", [
         "Push to talk",
@@ -185,9 +186,9 @@ export function VoiceSettings({
         "Continuous",
       ])}
       <p>
-        Start wake mode here in Core, say “Hey Core” or “Okay Core”, then wait
-        for the cue. In continuous mode the mic resumes after playback. Use the
-        shortcut to interrupt.
+        Say “Hey Core” or “Okay Core” separately. Wait for Listening before
+        asking. With launch listening enabled, closing Core resumes wake mode.
+        Stop pauses it until Resume or restart.
       </p>
       {select("shortcut", "Studio shortcut", ["F6", "F7", "F8", "F9", "F10"])}
       {select("input", "Microphone", device("audioinput"))}

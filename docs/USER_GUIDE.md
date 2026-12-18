@@ -24,4 +24,6 @@ Open Ask to use [CoreForm AI](AI_INTEGRATION.md). Offline lookup works without s
 
 ## Talk to Core
 
-Open Ask and choose the sliders icon. In Core Voice Intelligence, enable voice interaction, choose your devices and test the microphone and speaker. Press F8 or select the microphone, ask a question, pause and review the transcript. Press Send. Try asking for revenue this month, then last month, then a comparison. The square button stops Core. Read the [voice guide](VOICE.md) before enabling hands-free conversation or spoken business summaries.
+Studio opens on the welcome screen. Choose **Open Studio** or press Escape to enter. Select the CoreForm logo to reopen it. **Briefing** controls spoken startup summaries. **Listen for Hey Core on launch** enables foreground wake listening. Wait for the wake prompt, say “Hey Core” by itself, then wait for “Listening” before asking your question. **Stop** pauses the listener. Use **Resume** to restart it.
+
+For manual activation, open Ask and choose the sliders icon. In Core Voice Intelligence, enable voice interaction, choose your devices and test the microphone and speaker. Press F8 or select the microphone, ask a question, pause and review the transcript. Press Send. Try asking for revenue this month, then last month, then a comparison. The square button stops Core. Read the [voice guide](VOICE.md) before enabling hands-free conversation or spoken business summaries.

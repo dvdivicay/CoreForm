@@ -50,6 +50,8 @@ function speech(p) {
       return result;
     });
     const samples = {};
+    const { voices } = await speech({ action: "catalog" });
+    const alternate = voices.find((name) => /zira/i.test(name)) || "";
     for (const text of [
       "Show me my pending orders",
       "Hey Core",
@@ -58,16 +60,20 @@ function speech(p) {
       samples[text] = await speech({
         action: "speak",
         data: text,
-        name: "",
+        name: text === "Open my dashboard" ? alternate : "",
         rate: 0,
       });
     await page.addInitScript(
       ({ samples }) => {
-        window.queue = [];
+        window.queue = JSON.parse(sessionStorage.getItem("samples") || "[]");
         window.active = [];
         window.writes = 0;
         window.__TAURI_INTERNALS__ = {
           invoke: async (cmd, p) => {
+            if (cmd === "voice" && p.action === "wake" && window.miss) {
+              window.miss = false;
+              return { text: "", confidence: 0 };
+            }
             if (cmd === "voice") return window.speechTest(p);
             if (cmd === "list")
               return [
@@ -84,24 +90,39 @@ function speech(p) {
             return [];
           },
         };
+        const clips = new WeakMap();
+        const input = new AudioContext({ sampleRate: 16000 });
         Object.defineProperty(navigator.mediaDevices, "getUserMedia", {
           value: async () => {
             const text = window.queue.shift();
             if (!text)
               throw new DOMException("No test device", "NotFoundError");
-            const ctx = new AudioContext();
-            const dest = ctx.createMediaStreamDestination();
-            const s = ctx.createBufferSource();
-            s.buffer = await ctx.decodeAudioData(
-              Uint8Array.from(atob(samples[text]), (c) => c.charCodeAt(0))
-                .buffer,
-            );
-            s.connect(dest);
-            s.start(ctx.currentTime + 0.55);
-            window.active.push(dest.stream.getAudioTracks()[0]);
-            return dest.stream;
+            const { stream } = input.createMediaStreamDestination();
+            window.active.push(stream.getAudioTracks()[0]);
+            if (text !== "silence")
+              clips.set(
+                stream,
+                await input.decodeAudioData(
+                  Uint8Array.from(atob(samples[text]), (c) => c.charCodeAt(0))
+                    .buffer,
+                ),
+              );
+            return stream;
           },
         });
+        const fromStream = AudioContext.prototype.createMediaStreamSource;
+        AudioContext.prototype.createMediaStreamSource = function (stream) {
+          const mic = fromStream.call(this, stream);
+          if (!clips.has(stream)) return mic;
+          const mix = this.createGain();
+          mic.connect(mix);
+          // Use the worklet clock to avoid gaps between synthetic audio devices.
+          const source = this.createBufferSource();
+          source.buffer = clips.get(stream);
+          source.start(this.currentTime + 0.55);
+          source.connect(mix);
+          return mix;
+        };
       },
       { samples },
     );
@@ -111,6 +132,7 @@ function speech(p) {
       page.screenshot({ path: ".localtools/" + name + ".png" });
     const state = (phase) =>
       page.locator('.voiceDeck[data-phase="' + phase + '"]').waitFor();
+    await by("Open Studio").click();
     await by("Ask").click();
     await by("Voice settings").click();
     await page.getByLabel("Enable voice interaction").check();
@@ -181,11 +203,72 @@ function speech(p) {
     await page.getByText(/Recognized revenue/).waitFor();
     assert.equal(await page.evaluate(() => window.writes), 0);
     await page.reload();
+    await by("Open Studio").click();
     await by("Ask").click();
     await by("Voice settings").click();
     assert.equal(
       await page.getByLabel("Activation").inputValue(),
       "Continuous",
+    );
+    await page.getByLabel("Review transcripts before sending").check();
+    await page.getByLabel("Mute Core").uncheck();
+    await page.getByLabel("Speak a startup briefing").check();
+    await page.getByLabel("Listen for Hey Core on launch").check();
+    await page.evaluate(() =>
+      sessionStorage.setItem(
+        "samples",
+        JSON.stringify(["Hey Core", "Hey Core", "Show me my pending orders"]),
+      ),
+    );
+    await page.evaluate(() => {
+      const prefs = JSON.parse(localStorage.getItem("core.voice.v1"));
+      localStorage.setItem(
+        "core.voice.v1",
+        JSON.stringify({ ...prefs, timeout: 10 }),
+      );
+    });
+    await page.reload();
+    await page.evaluate(() => {
+      window.miss = true;
+    });
+    const welcomeState = (phase) =>
+      page
+        .locator('.coreIndicator[data-phase="' + phase + '"]')
+        .waitFor({ timeout: 26000 });
+    await welcomeState("SPEAKING");
+    await shot("welcome-speaking");
+    await welcomeState("WAKE_WORD_LISTENING");
+    await shot("welcome-armed");
+    await state("WAITING_FOR_CONFIRMATION");
+    assert.match(
+      await page.getByLabel("Question", { exact: true }).inputValue(),
+      /pending orders/i,
+    );
+    assert.equal(await page.evaluate(() => window.active.length), 3);
+    await page.evaluate(() => window.queue.push("silence", "silence"));
+    await by("Close assistant").click();
+    const armed = page.locator('.coreStop[data-phase="WAKE_WORD_LISTENING"]');
+    await armed.waitFor();
+    await page.waitForTimeout(10500);
+    assert(await armed.isVisible());
+    await page.evaluate(() => window.dispatchEvent(new Event("blur")));
+    await page.locator(".coreStop").filter({ hasText: "Resume" }).waitFor();
+    assert(
+      await page.evaluate(() =>
+        window.active.every((t) => t.readyState === "ended"),
+      ),
+    );
+    await page.evaluate(() => window.dispatchEvent(new Event("focus")));
+    await armed.click();
+    await page.locator(".coreStop").filter({ hasText: "Resume" }).waitFor();
+    assert(
+      await page.evaluate(() =>
+        window.active.every((t) => t.readyState === "ended"),
+      ),
+    );
+    assert.equal(await page.evaluate(() => window.writes), 0);
+    console.log(
+      "Verified spoken launch, wake retry, transcript, focus and Stop",
     );
     assert.deepEqual(errors, []);
     console.log(

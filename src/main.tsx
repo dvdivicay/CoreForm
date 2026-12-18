@@ -46,9 +46,13 @@ function App() {
   const [filter, filterBy] = useState<Reply["route"]>();
   const scoped = filter?.page === page ? filter : undefined;
   const [priority, suggest] = useState("");
+  const [welcome, setWelcome] = useState(true);
   const [assistant, showAI] = useState<string | null>(null);
   const [flat, reduce] = useState(localStorage.effects === "off");
-  const ask = (question = "") => showAI(question);
+  const ask = (question = "") => {
+    setWelcome(false);
+    showAI(question);
+  };
   useEffect(() => {
     document.documentElement.dataset.effects = flat ? "off" : "on";
     localStorage.effects = flat ? "off" : "on";
@@ -137,7 +141,7 @@ function App() {
   return (
     <div className={"shell " + (small ? "small" : "")}>
       <aside inert={Boolean(view || draft)}>
-        <Navigation page={page} />
+        <Navigation page={page} welcome={() => setWelcome(true)} />
         <button
           className="aiStart"
           title="CoreForm AI"
@@ -288,6 +292,9 @@ function App() {
             )}
           </div>
           <Assistant
+            welcome={welcome}
+            enter={() => setWelcome(false)}
+            blocked={Boolean(view || draft)}
             navigate={navigate}
             openPanel={() => ask()}
             notification={message}

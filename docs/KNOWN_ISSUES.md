@@ -22,7 +22,7 @@ The wizard uses fixed V2 mappings. It does not fully reconstruct secondary purch
 
 ## Core 0.3 preview
 
-The Windows speech tests use synthetic US English and a simulated input stream. A three-second physical input check reported no level. Live recognition of the owner's speech, wake reliability, workshop noise, other accents and multilingual input remain unverified. The output API completed the test announcement. Perceived quality was not measured.
+The Windows speech tests use synthetic US English and a simulated input stream. An initial input check reported no level. A later check detected sound on the Windows default input. Live recognition of the owner's speech, wake reliability, workshop noise, other accents and multilingual input remain unverified. The output API completed the test announcement. Perceived quality was not measured.
 
 Local dictation can mishear names, dates and measurements. Keep review on. Wake mode expects a separate phrase and request. Use the keyboard shortcut or Stop during speech because capture is gated. Some systems restrict automatic startup audio and output routing.
 

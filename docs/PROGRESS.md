@@ -44,3 +44,9 @@ Verified the first services push at 02949ca. Added the voice panel, device and p
 Validation passed with 33 frontend tests, eight Rust tests, lint, strict TypeScript, optimized frontend, 17 layout captures and the Windows synthetic speech workflow. Fixed a dashboard transcription error with English navigation hints. Verified foreground wake detection, continuous re-entry, playback cancellation, microphone shutdown, preference reload and unavailable input fallback. Two isolated Windows QA launches verified preference persistence. Produced the 0.3.0 installer without running it. No migration, install, live Studio startup or production profile access.
 
 Live speech remains unverified. The brief approved physical input check measured no signal. No Ollama installation or model download was performed. See TEST_REPORT.md, VOICE.md and KNOWN_ISSUES.md for evidence and limitations.
+
+## Welcome and foreground wake listening 0.3.1, 19 December 2026
+
+Added the sound-reactive welcome screen, spoken briefing control and opt-in launch listening. The logo reopens the screen. Wake capture retries missed phrases and waits through silence. Stop, loss of focus and record dialogs release the mic. The screen and briefing share a read-only summary.
+
+Passed lint, 33 frontend tests, eight Rust tests, production build, 20 Chrome layouts, the synthetic Windows voice workflow and two QA starts. Installed the verified release separately with approval and confirmed both startup options and the wake prompt. All database tables matched the private backup. Live recognition accuracy remains unverified.

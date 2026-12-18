@@ -1,0 +1,367 @@
+@media screen {
+  dialog.launch[open] {
+    --white: #f8f8f8;
+    --rule: #ffffff28;
+    --yellow: #ffd400;
+    --mono: "JetBrains Mono", monospace;
+    width: 100vw;
+    height: 100dvh;
+    inset: 0;
+    margin: 0;
+    max-width: none;
+    max-height: none;
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    box-shadow: none;
+    overflow: auto;
+    color: var(--white);
+    background:
+      radial-gradient(ellipse at 73% 44%, #272419 0%, transparent 41%),
+      linear-gradient(115deg, #111317, #090a0b 69%);
+    color-scheme: dark;
+    backdrop-filter: none;
+  }
+  .launch:before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    background-image:
+      linear-gradient(#ffffff09 1px, transparent 1px),
+      linear-gradient(90deg, #ffffff09 1px, transparent 1px);
+    background-size: 60px 60px;
+    mask-image: linear-gradient(90deg, #0002, #000);
+  }
+  .launchFrame {
+    position: relative;
+    isolation: isolate;
+    width: min(100%, 1780px);
+    margin: auto;
+    height: 100%;
+    min-height: 520px;
+    display: grid;
+    grid-template-rows: auto minmax(0, 1fr) auto;
+    padding: clamp(18px, 4vh, 56px) 6vw clamp(18px, 5vh, 65px);
+  }
+  .launchHead,
+  .launchLogo,
+  .clockBlock,
+  .overline,
+  .launchButtons,
+  .wakeSwitch,
+  .briefStats,
+  .briefStats > div,
+  .coreIndicator,
+  .coreIndicator > div {
+    display: flex;
+    align-items: center;
+  }
+  .launchHead {
+    justify-content: space-between;
+    padding-bottom: clamp(12px, 3vh, 38px);
+    border-bottom: 1px solid var(--rule);
+  }
+  .launchLogo {
+    gap: 13px;
+    font: 800 20px "Manrope Variable";
+    letter-spacing: 0.04em;
+  }
+  .launchLogo img {
+    width: 48px;
+    height: 48px;
+  }
+  .launchLogo small {
+    display: block;
+    color: #ebebec;
+    font: 600 10px "Inter Variable";
+    letter-spacing: 0.57em;
+  }
+  .clockBlock {
+    gap: 18px;
+    text-transform: uppercase;
+    font: 12px var(--mono);
+    letter-spacing: 0.09em;
+    color: #bfc1c3;
+  }
+  .clockBlock b {
+    font-weight: 500;
+    color: white;
+    border-left: 1px solid var(--rule);
+    padding-left: 18px;
+    font-size: 15px;
+  }
+  .launchBody {
+    display: grid;
+    grid-template-columns: 51% 49%;
+    align-items: center;
+    min-height: 0;
+  }
+  .salute {
+    z-index: 1;
+    padding-left: 2vw;
+  }
+  .overline {
+    gap: 11px;
+    color: var(--yellow);
+    font: 600 12px var(--mono);
+    letter-spacing: 0.21em;
+  }
+  .overline i {
+    background: var(--yellow);
+    height: 2px;
+    width: 32px;
+  }
+  .launch .salute h1 {
+    font:
+      600 clamp(41px, min(5.85vw, 10.6vh), 105px)/1.05 "Manrope Variable",
+      sans-serif;
+    letter-spacing: -0.069em;
+    margin: clamp(12px, 2.7vh, 32px) 0 clamp(22px, 5vh, 58px);
+    color: white;
+    white-space: nowrap;
+  }
+  .salute em {
+    color: var(--yellow);
+    font-style: normal;
+    font-weight: 750;
+  }
+  .launchButtons {
+    gap: 14px;
+  }
+  .launch button {
+    border: 1px solid var(--rule);
+    background: #ffffff08;
+    color: #e6e6e6;
+    box-shadow: none;
+    min-height: 40px;
+    justify-content: center;
+    white-space: nowrap;
+  }
+  .launch button:focus-visible,
+  .launch input:focus-visible {
+    outline: 2px solid var(--yellow);
+    outline-offset: 4px;
+  }
+  .launch .enterStudio,
+  .launch .briefSwitch {
+    font-size: 14px;
+    height: clamp(42px, 6.8vh, 60px);
+    border-radius: 10px;
+    padding: 0 1.5vw;
+  }
+  .launch .enterStudio {
+    background: var(--yellow);
+    color: #111;
+    border-color: var(--yellow);
+    font-weight: 750;
+    gap: clamp(20px, 3vw, 55px);
+  }
+  .launch button:hover {
+    border-color: var(--yellow);
+  }
+  .launch .enterStudio:hover {
+    background: #ffe452;
+  }
+  .launch .enterStudio svg {
+    width: 20px;
+    height: 20px;
+  }
+  .launch .briefSwitch[aria-pressed="true"] svg {
+    color: var(--yellow);
+  }
+  .wakeSwitch {
+    margin: clamp(16px, 3.8vh, 34px) 0 0;
+    gap: 10px;
+    color: #f6f7f8;
+    font-size: 14px;
+    cursor: pointer;
+    width: fit-content;
+    font-weight: 500;
+  }
+  .wakeSwitch input {
+    accent-color: var(--yellow);
+    width: 17px;
+    height: 17px;
+    margin: 0;
+    cursor: pointer;
+  }
+  .salute p,
+  .artStage p {
+    font: 12px/1.5 "Inter Variable";
+    color: #b9bbbe;
+    margin: 5px 0 0 27px;
+  }
+  .artStage {
+    position: relative;
+    height: 100%;
+    min-height: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .filamentArt {
+    position: absolute;
+    top: 0;
+    width: min(102%, 69vh);
+    aspect-ratio: 1;
+    left: 50%;
+    transform: translateX(-50%);
+    pointer-events: none;
+  }
+  .filamentArt canvas {
+    width: 100%;
+    height: 100%;
+    filter: drop-shadow(0 12px 18px #0009);
+  }
+  .scanOrbit {
+    position: absolute;
+    inset: 2%;
+    border-radius: 100%;
+    background: conic-gradient(
+      transparent 0 38%,
+      #ffd400bb 44%,
+      transparent 44.1% 86%,
+      #ffd400 94%,
+      transparent 94.1%
+    );
+    mask-image: radial-gradient(circle, transparent 69.3%, #000 69.5%);
+    animation: scanCore 28s linear infinite;
+  }
+  @keyframes scanCore {
+    to {
+      transform: rotate(1turn);
+    }
+  }
+  .axis {
+    position: absolute;
+    font: 18px var(--mono);
+    color: #fff9;
+    top: 50%;
+  }
+  .north {
+    left: -2%;
+  }
+  .south {
+    right: -2%;
+  }
+  .coreIndicator {
+    position: absolute;
+    bottom: 6%;
+    gap: 22px;
+    padding: 12px 14px 12px 20px;
+    background: #151618f5;
+    border: 1px solid #ffffff30;
+    border-radius: 15px;
+    box-shadow: 0 10px 32px #0006;
+    min-width: 210px;
+    justify-content: space-between;
+  }
+  .coreIndicator > div {
+    gap: 13px;
+    font-size: 14px;
+    font-weight: 600;
+    white-space: nowrap;
+  }
+  .coreIndicator small {
+    display: block;
+    color: #b3b5b9;
+    font: 11px var(--mono);
+    letter-spacing: 0.19em;
+    margin-bottom: 2px;
+  }
+  .coreIndicator > div svg {
+    width: 21px;
+    height: 21px;
+    color: #aaa;
+  }
+  .coreIndicator[data-phase="WAKE_WORD_LISTENING"] > div svg {
+    color: var(--yellow);
+  }
+  .coreIndicator button {
+    font-size: 12px;
+    min-height: 34px;
+    padding: 6px 10px;
+  }
+  .artStage p {
+    position: absolute;
+    bottom: 1%;
+    text-align: center;
+    background: #101112;
+    padding: 6px 10px;
+    border-radius: 6px;
+    margin: 0;
+    color: #ffdf73;
+  }
+  .briefStats {
+    border-block: 1px solid var(--rule);
+    padding: clamp(13px, 3.1vh, 32px) 0;
+    justify-content: space-evenly;
+    background: linear-gradient(95deg, #ffffff04, #ffffff09, #ffffff03);
+  }
+  .briefStats > div {
+    flex: 1;
+    gap: 16px;
+    justify-content: center;
+    color: #cdd0d4;
+  }
+  .briefStats > div + div {
+    border-left: 1px solid var(--rule);
+  }
+  .briefStats b {
+    color: white;
+    font: 600 clamp(23px, 3.7vh, 42px) "Manrope Variable";
+  }
+  .briefStats svg {
+    color: var(--yellow);
+    width: 21px;
+    height: 21px;
+  }
+  .coreStop {
+    max-width: 350px;
+    white-space: normal;
+  }
+  :root[data-effects="off"] .launch .filamentArt canvas {
+    filter: none;
+    transform: none !important;
+  }
+  :root[data-effects="off"] .launch .coreIndicator {
+    background: #151618;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .launch .filamentArt canvas {
+      transform: none !important;
+    }
+  }
+  @media (max-height: 650px) {
+    .launchHead {
+      padding-bottom: 10px;
+    }
+    .launchLogo img {
+      width: 38px;
+      height: 38px;
+    }
+    .coreIndicator {
+      bottom: 4%;
+    }
+    .launchFrame {
+      padding-block: 15px;
+    }
+    .artStage p {
+      bottom: 0;
+      transform: translateY(50%);
+    }
+  }
+}
+button.brand {
+  background: transparent;
+  border: none;
+  color: var(--text);
+  text-align: left;
+  padding: 0;
+  width: 100%;
+  border-radius: 0;
+}
+button.brand:hover {
+  background: var(--soft);
+}

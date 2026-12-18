@@ -61,6 +61,19 @@ function range(q: string, now: string): Period | undefined {
     return;
   return { from: now.slice(0, 7) + "-01", to: now };
 }
+export function studioSummary(rows: Row[]) {
+  const l = ledger(rows);
+  const open = l
+    .all("Orders")
+    .filter(
+      (r) => !["Cancelled", "Delivered", "Completed"].includes(r.status),
+    ).length;
+  const low = l
+    .all("Spools")
+    .filter((r) => l.stock(r) <= num(r, "threshold")).length;
+  const printing = l.all("Jobs").filter((r) => r.status === "Printing").length;
+  return { open, printing, low };
+}
 export function greeting(
   rows: Row[],
   hour = Number(
@@ -71,15 +84,7 @@ export function greeting(
     }).format(new Date()),
   ),
 ) {
-  const l = ledger(rows);
-  const open = l
-    .all("Orders")
-    .filter(
-      (r) => !["Cancelled", "Delivered", "Completed"].includes(r.status),
-    ).length;
-  const low = l
-    .all("Spools")
-    .filter((r) => l.stock(r) <= num(r, "threshold")).length;
+  const { open, low } = studioSummary(rows);
   return (
     "Good " +
     (hour < 12 ? "morning" : hour < 18 ? "afternoon" : "evening") +

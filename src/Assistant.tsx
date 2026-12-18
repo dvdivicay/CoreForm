@@ -20,6 +20,7 @@ import { Session, voiceCommand, type Phase } from "./voiceSession";
 import { Models, VoiceSettings, type Patch } from "./VoiceSettings";
 import { ollama } from "./providers";
 import "./voice.css";
+import { Welcome } from "./Welcome";
 
 type Item = { q: string; result: Reply; source: string; priority?: string };
 export function Assistant({
@@ -32,6 +33,9 @@ export function Assistant({
   navigate,
   openPanel,
   notification,
+  welcome = false,
+  enter,
+  blocked = false,
 }: {
   rows: Row[];
   page: string;
@@ -42,8 +46,20 @@ export function Assistant({
   navigate?: (route: NonNullable<Reply["route"]>) => void;
   openPanel?: () => void;
   notification?: string;
+  welcome?: boolean;
+  enter?: () => void;
+  blocked?: boolean;
 }) {
   const [prefs, save] = useState(preferences);
+  const [paused, pause] = useState(false);
+  const [focused, focus] = useState(
+    () => document.hasFocus() && !document.hidden,
+  );
+  const automatic =
+    prefs.enabled &&
+    prefs.wakeOnLaunch &&
+    prefs.mode === "Wake word" &&
+    !paused;
   const [messages, history] = useState<Item[]>([]);
   const [phase, setPhase] = useState<Phase>("IDLE");
   const [status, show] = useState("");
@@ -57,6 +73,7 @@ export function Assistant({
     end = useRef<HTMLDivElement>(null),
     greeted = useRef(false);
   const auto = useRef(false);
+  const viaWake = useRef(false);
   const open = question !== null;
   const checks = useMemo(() => (open ? signals(rows) : []), [rows, open]);
   const busy = ![
@@ -70,6 +87,10 @@ export function Assistant({
   function stop() {
     session.cancel();
     show("");
+  }
+  function halt() {
+    pause(true);
+    stop();
   }
   function clear() {
     stop();
@@ -91,6 +112,12 @@ export function Assistant({
   const update: Patch = (patch) => {
     stop();
     const next = { ...prefs, ...patch };
+    if (patch.wakeOnLaunch === true) {
+      next.enabled = true;
+      next.mode = "Wake word";
+      pause(false);
+    }
+    if (!next.enabled || next.mode !== "Wake word") next.wakeOnLaunch = false;
     if (patch.model !== undefined) suggest("");
     save(next);
     try {
@@ -150,7 +177,10 @@ export function Assistant({
     transcript("");
     const cmd = voiceCommand(q);
     if (cmd) {
-      if (cmd === "stop") memory.current.pending = undefined;
+      if (cmd === "stop") {
+        memory.current.pending = undefined;
+        pause(true);
+      }
       if (cmd === "mute" || cmd === "unmute") update({ muted: cmd === "mute" });
       if (cmd === "repeat" && session.last) await say(session.last, id);
       else
@@ -227,13 +257,20 @@ export function Assistant({
       if (!config.engine && kind !== "test")
         throw Error("No local recognition engine. Use typed input.");
       if (kind === "normal" && prefs.mode === "Wake word") {
-        const wake = await session.hear(id, config, "wake");
-        if (!wake) return;
-        if (
-          wake.confidence < 0.62 ||
-          !/^(hey|okay) core[.!]?$/i.test(wake.text)
-        )
-          throw Error("Wake phrase not confirmed. Microphone off.");
+        while (session.current(id)) {
+          const wake = await session.hear(id, config, "wake");
+          if (!wake) return;
+          if (
+            wake.confidence >= 0.62 &&
+            /^(hey|okay) core[.!]?$/i.test(wake.text)
+          )
+            break;
+        }
+        if (!session.current(id)) return;
+        if (!open) {
+          viaWake.current = true;
+          openPanel?.();
+        }
         session.move("COMPLETED");
         const previous = session.last;
         await say("Listening.", id);
@@ -283,22 +320,37 @@ export function Assistant({
     pick("");
     transcript("");
     set("");
-    if (!greeted.current) {
-      greeted.current = true;
-      if (prefs.enabled && prefs.greet && !prefs.muted)
-        void say(greeting(rows));
-    }
+
     return () => {
       session.cancel();
     };
   }, [rows, suggest]);
+  useEffect(() => {
+    if (open || blocked || !focused) return;
+    const intro = !greeted.current;
+    greeted.current = true;
+    const start = async () => {
+      const id = session.cancel();
+      if (intro && prefs.enabled && prefs.greet && !prefs.muted)
+        await say(greeting(rows), id);
+      if (
+        automatic &&
+        session.current(id) &&
+        document.hasFocus() &&
+        !document.hidden
+      )
+        void listen();
+    };
+    if (intro || automatic) void start();
+  }, [open, blocked, focused, prefs, paused, rows]);
   useEffect(() => {
     if (
       notification === "Saved locally" &&
       prefs.notifications &&
       prefs.enabled &&
       !prefs.muted &&
-      !open
+      !open &&
+      !automatic
     )
       void say("Saved locally.");
   }, [notification]);
@@ -308,7 +360,8 @@ export function Assistant({
       if (auto.current) {
         auto.current = false;
         void listen();
-      }
+      } else if (!viaWake.current) stop();
+      viaWake.current = false;
     }
   }, [question]);
   useEffect(() => {
@@ -317,36 +370,92 @@ export function Assistant({
         !prefs.enabled ||
         e.repeat ||
         e.key !== prefs.shortcut ||
-        (!open && document.querySelector("dialog[open]"))
+        blocked ||
+        (!open && !welcome && document.querySelector("dialog[open]"))
       )
         return;
       e.preventDefault();
       if (!open) {
+        if (listening) {
+          halt();
+          return;
+        }
         auto.current = true;
         openPanel?.();
-      } else if (listening) stop();
+      } else if (listening) halt();
       else if (!settings) void listen();
     };
     const blur = () => {
+      focus(false);
       if (session.phase !== "IDLE") stop();
     };
+    const resume = () => focus(!document.hidden && document.hasFocus());
+    const visibility = () => (document.hidden ? blur() : resume());
+    window.addEventListener("focus", resume);
+    document.addEventListener("visibilitychange", visibility);
     window.addEventListener("keydown", key);
     window.addEventListener("blur", blur);
     return () => {
       window.removeEventListener("keydown", key);
       window.removeEventListener("blur", blur);
+      window.removeEventListener("focus", resume);
+      document.removeEventListener("visibilitychange", visibility);
     };
   });
   useEffect(() => {
     end.current?.scrollIntoView?.({ block: "nearest" });
   }, [messages, phase]);
-  if (!open)
-    return busy ? (
-      <button className="coreStop" onClick={stop}>
-        <Square />
-        Stop Core
-      </button>
-    ) : null;
+  useEffect(() => {
+    if (blocked) stop();
+  }, [blocked]);
+  const retry = () => {
+    if (paused) pause(false);
+    else void listen();
+  };
+  if (welcome && !open && enter)
+    return (
+      <Welcome
+        {...{ rows, prefs, phase, status, energy, enter, retry }}
+        paused={!focused}
+        stop={halt}
+        setWake={(v) => update({ wakeOnLaunch: v })}
+        setGreeting={(v) => {
+          if (v) greeted.current = false;
+          update(
+            v
+              ? {
+                  enabled: true,
+                  greet: true,
+                  muted: false,
+                  volume: prefs.volume || 75,
+                }
+              : { greet: false },
+          );
+        }}
+      />
+    );
+  if (!open) {
+    if (blocked) return null;
+    if (busy)
+      return (
+        <button className="coreStop" data-phase={phase} onClick={halt}>
+          <Square />
+          {phase === "WAKE_WORD_LISTENING"
+            ? "Hey Core active · Stop"
+            : phase === "TRANSCRIBING"
+              ? "Checking wake phrase · Stop"
+              : "Stop Core"}
+        </button>
+      );
+    if (prefs.wakeOnLaunch)
+      return (
+        <button className="coreStop" onClick={retry}>
+          <Mic />
+          {status || "Hey Core paused"} · Resume
+        </button>
+      );
+    return null;
+  }
   return (
     <Modal label="CoreForm AI" className="assistant" close={dismiss}>
       <header>
@@ -381,7 +490,9 @@ export function Assistant({
         <div>
           <strong>CORE</strong>
           <small aria-live="polite">
-            {phase.replaceAll("_", " ").toLowerCase()}
+            {phase === "WAKE_WORD_LISTENING"
+              ? "Say “Hey Core”"
+              : phase.replaceAll("_", " ").toLowerCase()}
           </small>
           <small>
             {listening
@@ -397,7 +508,7 @@ export function Assistant({
           disabled={settings && !busy}
           title={busy ? "Stop Core" : prefs.mode}
           aria-label={busy ? "Stop Core" : "Start voice"}
-          onClick={() => (busy ? stop() : listen())}
+          onClick={() => (busy ? halt() : listen())}
         >
           {busy ? <Square /> : <Mic />}
         </button>

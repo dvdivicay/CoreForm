@@ -65,16 +65,27 @@ export const names: Record<string, string> = {
   Recovery: "Backups",
   Migration: "Workbook import",
 };
-export function Navigation({ page }: { page: string }) {
+export function Navigation({
+  page,
+  welcome,
+}: {
+  page: string;
+  welcome: () => void;
+}) {
   return (
     <>
-      <div className="brand">
+      <button
+        className="brand"
+        aria-label="Welcome screen"
+        title="Welcome screen"
+        onClick={welcome}
+      >
         <img alt="" className="dark" src="/dark.png" />
         <img alt="" className="light" src="/light.png" />
         <div>
           COREFORM<small>STUDIO</small>
         </div>
-      </div>
+      </button>
       <div className="routes">
         {Object.entries(groups).map(([group, items]) => (
           <nav key={group} aria-label={group}>

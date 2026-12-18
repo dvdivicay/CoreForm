@@ -6,6 +6,7 @@ export type Catalog = {
 export const defaults = {
   enabled: false,
   greet: false,
+  wakeOnLaunch: false,
   notifications: false,
   muted: false,
   review: true,
@@ -139,7 +140,12 @@ export class AudioIO {
     this.ctx = undefined;
     this.meter(0);
   }
-  async capture(p: Preferences, test: boolean, armed: () => void) {
+  async capture(
+    p: Preferences,
+    test: boolean,
+    armed: () => void,
+    wake = false,
+  ) {
     const { signal } = this.controller;
     if (!navigator.mediaDevices?.getUserMedia)
       throw Error("Microphone access is unavailable. You can type instead.");
@@ -170,22 +176,26 @@ export class AudioIO {
         .connect(work)
         .connect(muted)
         .connect(ctx.destination);
-      const detector = new Detector(p.silence);
+      const detector = new Detector(
+        wake ? Math.min(p.silence, 650) : p.silence,
+      );
       armed();
       return await new Promise<string>((resolve, reject) => {
         let peak = 0;
-        const timer = setTimeout(
-          () => {
-            if (test)
-              resolve(
-                peak > 0.008
-                  ? "Sound detected."
-                  : "No sound detected. Check your input.",
-              );
-            else reject(Error("No speech detected. Microphone off."));
-          },
-          test ? 3000 : p.timeout * 1000,
-        );
+        const timer = wake
+          ? undefined
+          : setTimeout(
+              () => {
+                if (test)
+                  resolve(
+                    peak > 0.008
+                      ? "Sound detected."
+                      : "No sound detected. Check your input.",
+                  );
+                else reject(Error("No speech detected. Microphone off."));
+              },
+              test ? 3000 : p.timeout * 1000,
+            );
         signal.addEventListener(
           "abort",
           () => {
