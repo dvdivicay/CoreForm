@@ -19,3 +19,7 @@ Use the dashboard for orientation and linked detail views for operations. The da
 ## Review
 
 Run `npm run test:layout` with Chrome installed. The script starts Vite on loopback, injects synthetic records in an isolated browser, checks overflow and saves local captures in .localtools. Inspect the 1366 by 768 dashboard, workflow screens, 1920 by 1080 light view, 1240 by 710 empty state and 900 by 600 compact view. Check visible focus, scrolling, labels and data density. Keep screenshots and test outputs out of Git.
+
+## Voice feedback
+
+The assistant header keeps settings, deletion and close controls visible. The Core orb uses CSS with amplitude from the microphone or playback analyser. Text communicates the current phase independently of color and motion. The square control stops the active operation. Use the voice settings view to test devices. Inspect the full and compact layouts with synthetic audio, both themes and reduced effects.

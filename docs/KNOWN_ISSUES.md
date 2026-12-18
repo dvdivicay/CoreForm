@@ -19,3 +19,11 @@ The wizard uses fixed V2 mappings. It does not fully reconstruct secondary purch
 - Assistant language support is bounded. Drafts use templates. Cost and margin prompts compare aggregate periods and can reflect changes in job mix.
 - Only STL has interactive inspection. Other supported formats remain attachments. Rendering needs WebGL. Complex geometry or numerous high-resolution attachments can affect performance. Swatches approximate named colors.
 - Timelines use stored stages. Utilization uses logged durations, including planned hours where recorded. There is no printer telemetry. Review browser captures separately from desktop and printer-specific testing.
+
+## Core 0.3 preview
+
+The Windows speech tests use synthetic US English and a simulated input stream. A three-second physical input check reported no level. Live recognition of the owner's speech, wake reliability, workshop noise, other accents and multilingual input remain unverified. The output API completed the test announcement. Perceived quality was not measured.
+
+Local dictation can mishear names, dates and measurements. Keep review on. Wake mode expects a separate phrase and request. Use the keyboard shortcut or Stop during speech because capture is gated. Some systems restrict automatic startup audio and output routing.
+
+Ollama was absent. The provider interface handles streamed structured selection, cancellation and fallback. No local model quality or free-form dialogue is claimed. The offline path supports bounded business queries, templates and follow-ups. Unknown dates and ambiguous matches may need rephrasing. No external provider is enabled.

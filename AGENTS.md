@@ -27,3 +27,9 @@ Never force-push, rewrite remote history or overwrite remote changes without exp
 Follow docs/DESIGN_SYSTEM.md and docs/AI_INTEGRATION.md. Use synthetic fixtures for layout review. Run npm run test:layout with Chrome and inspect the local captures after visual changes. Test reduced effects and both themes. Keep the STL viewer lazy and preserve table access and printable details.
 
 Default to offline lookup. Keep inference opt-in and restricted to the local runtime. Route questions through bounded read-only tools, validate model choices and derive every financial result from tested domain code. Never execute model SQL or post a draft without explicit user action. Keep private links and prompts out of version control.
+
+## Core voice
+
+Keep voice, model selection, startup speech and hands-free sessions opt-in. Preserve the separate local settings key. Never store audio, transcript content or prompts in the project or runtime logs. Use synthetic fixtures for speech tests. Require explicit permission before a physical microphone or audible hardware test.
+
+Build the Windows speech helper with cargo test before npm run test:voice. Check cancellation, closed input tracks, settings persistence, typed fallback, visual confirmation and the native resource in the bundle. Use an isolated application identifier for QA when current app data must remain unchanged. Never run live-profile startup, import or installation as part of an isolated test. Keep live speech and model quality claims separate from synthetic coverage.

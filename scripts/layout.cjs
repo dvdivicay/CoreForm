@@ -280,6 +280,10 @@ const { chromium } = require("playwright-core");
     await page.getByLabel("Theme").selectOption("Light");
     await link("Dashboard");
     await capture("wide");
+    await page.getByRole("button", { name: "Ask", exact: true }).click();
+    await page.getByLabel("Voice settings").click();
+    await capture("voice-light");
+    await page.keyboard.press("Escape");
     await link("Reports");
     await capture("reports");
     await page.setViewportSize({ width: 1240, height: 710 });
@@ -293,6 +297,15 @@ const { chromium } = require("playwright-core");
     await page.getByLabel("Reduce effects").click();
     await page.setViewportSize({ width: 900, height: 600 });
     await capture("compact");
+    await page.getByRole("button", { name: "Ask", exact: true }).click();
+    await capture("voice-compact");
+    assert.equal(
+      await page
+        .locator("dialog.assistant")
+        .evaluate((el) => getComputedStyle(el).backgroundColor),
+      "rgb(33, 34, 36)",
+    );
+    await page.keyboard.press("Escape");
     assert.deepEqual(errors, []);
   } finally {
     await browser?.close();

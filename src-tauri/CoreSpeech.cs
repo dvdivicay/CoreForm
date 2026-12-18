@@ -34,6 +34,22 @@ class CoreSpeech {
                 g.Append(new Choices("hey core", "okay core"));
                 engine.LoadGrammar(new Grammar(g));
             } else {
+                if (engine.RecognizerInfo.Culture.TwoLetterISOLanguageName == "en") {
+                    var navigation = new GrammarBuilder();
+                    navigation.Culture = engine.RecognizerInfo.Culture;
+                    navigation.Append("core", 0, 1);
+                    navigation.Append(new Choices("open", "take me to", "show me"));
+                    navigation.Append(new GrammarBuilder(new Choices("my", "the")), 0, 1);
+                    navigation.Append(new Choices("dashboard", "inventory", "pending orders", "overdue orders",
+                        "pricing calculator", "customers", "reports", "print jobs", "filament stock", "expenses"));
+                    engine.LoadGrammar(new Grammar(navigation));
+                    var controls = new GrammarBuilder();
+                    controls.Culture = engine.RecognizerInfo.Culture;
+                    controls.Append("core", 0, 1);
+                    controls.Append(new Choices("stop listening", "end conversation", "mute yourself", "repeat that",
+                        "stop", "cancel that", "how about last month", "compare them"));
+                    engine.LoadGrammar(new Grammar(controls));
+                }
                 engine.LoadGrammar(new DictationGrammar());
             }
             if (wav) engine.SetInputToWaveStream(input);

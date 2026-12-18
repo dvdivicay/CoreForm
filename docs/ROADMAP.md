@@ -9,3 +9,7 @@
 7. Preview V2, resolve IDs, snapshot, import and reconcile. Test restore failure.
 8. Run automated and offline desktop checks, including accessibility and privacy.
 9. Package NSIS, verify upgrade safety and record paths and release limitations.
+
+## Core voice follow-up
+
+Validate recognition with the owner's chosen input and typical workshop noise. Evaluate a locally installed model on synthetic business questions when available. Measure transcription latency and missed wake phrases. Keep transcript review enabled by default and verify every draft in an isolated profile before operational use.

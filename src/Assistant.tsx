@@ -1,10 +1,27 @@
-import { useState, useEffect, useRef, useMemo } from "react";
-import { Sparkles, Trash2, X, Send } from "lucide-react";
+import { useEffect, useRef, useState, useMemo } from "react";
+import {
+  Mic,
+  Settings2,
+  Trash2,
+  X,
+  Send,
+  Square,
+  RotateCcw,
+  Volume2,
+  VolumeX,
+  ChevronLeft,
+} from "lucide-react";
 import { Modal } from "./ui";
 import type { Row } from "./domain";
-import { answer, signals, prompts, type Answer } from "./assistantTools";
-import { listModels, ollama, offline } from "./providers";
-type Item = { q: string; result: Answer; priority?: string; source: string };
+import { prompts, signals } from "./assistantTools";
+import { converse, empty, greeting, type Reply } from "./conversation";
+import { preferences, speech, selectVoice, type Catalog } from "./audio";
+import { Session, voiceCommand, type Phase } from "./voiceSession";
+import { Models, VoiceSettings, type Patch } from "./VoiceSettings";
+import { ollama } from "./providers";
+import "./voice.css";
+
+type Item = { q: string; result: Reply; source: string; priority?: string };
 export function Assistant({
   rows,
   page,
@@ -12,243 +29,519 @@ export function Assistant({
   question,
   close,
   edit,
+  navigate,
+  openPanel,
+  notification,
 }: {
   rows: Row[];
   page: string;
-  suggest: (priority: string) => void;
+  suggest: (p: string) => void;
   question: string | null;
   close: () => void;
   edit: (r: Row, lines: Row[]) => void;
+  navigate?: (route: NonNullable<Reply["route"]>) => void;
+  openPanel?: () => void;
+  notification?: string;
 }) {
-  const [model, setModel] = useState(""),
-    [models, list] = useState<string[]>([]),
-    [text, set] = useState(""),
-    [context, pick] = useState(""),
-    [messages, history] = useState<Item[]>([]),
-    [status, show] = useState(""),
-    [busy, lock] = useState(false);
-  const generation = useRef(0),
-    end = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    if (question !== null) set(question);
-  }, [question]);
-  useEffect(() => {
-    end.current?.scrollIntoView?.({ block: "nearest" });
-  }, [messages, busy, question]);
-  useEffect(() => {
-    generation.current++;
-    history([]);
-    suggest("");
-    pick("");
-    lock(false);
-  }, [rows, suggest]);
+  const [prefs, save] = useState(preferences);
+  const [messages, history] = useState<Item[]>([]);
+  const [phase, setPhase] = useState<Phase>("IDLE");
+  const [status, show] = useState("");
+  const [text, set] = useState("");
+  const [context, pick] = useState("");
+  const [settings, configure] = useState(false);
+  const [preview, transcript] = useState("");
+  const [energy, meter] = useState(0);
+  const [session] = useState(() => new Session(setPhase, meter));
+  const memory = useRef(empty()),
+    end = useRef<HTMLDivElement>(null),
+    greeted = useRef(false);
+  const auto = useRef(false);
   const open = question !== null;
-  const actions = useMemo(() => (open ? signals(rows) : []), [rows, open]);
-  if (!open) return null;
-  async function send(q: string) {
-    if (busy || !q.trim()) return;
-    const request = ++generation.current;
-    lock(true);
-    set("");
+  const checks = useMemo(() => (open ? signals(rows) : []), [rows, open]);
+  const busy = ![
+    "IDLE",
+    "WAITING_FOR_CONFIRMATION",
+    "ERROR",
+    "UNAVAILABLE",
+    "COMPLETED",
+  ].includes(phase);
+  const listening = phase === "LISTENING" || phase === "WAKE_WORD_LISTENING";
+  function stop() {
+    session.cancel();
     show("");
-    let provider = model ? ollama(model) : offline;
-    let source = model ? "Ollama · " + model : "Offline lookup";
+  }
+  function clear() {
+    stop();
+    history([]);
+    pick("");
+    set("");
+    transcript("");
+    memory.current = empty();
+    suggest("");
+    session.last = "";
+  }
+  function dismiss() {
+    if (prefs.retain === "Clear on close") clear();
+    else stop();
+    configure(false);
+    transcript("");
+    close();
+  }
+  const update: Patch = (patch) => {
+    stop();
+    const next = { ...prefs, ...patch };
+    if (patch.model !== undefined) suggest("");
+    save(next);
     try {
-      let choice;
-      try {
-        choice = await provider.select(q, actions);
-      } catch {
-        if (request !== generation.current) return;
-        show("Local model unavailable. Using offline lookup.");
-        setModel("");
-        source = "Offline lookup";
-        provider = offline;
-        choice = await provider.select(q, actions);
-      }
-      if (request !== generation.current) return;
-      const result = answer(rows, choice.task, q, context);
-      suggest(choice.priority || "");
-      history((items) => [
-        ...items,
-        { q, source, result, priority: choice.priority },
-      ]);
+      window.localStorage.setItem("core.voice.v1", JSON.stringify(next));
     } catch {
-      show("Could not answer. Check the selected record.");
-    } finally {
-      if (request === generation.current) lock(false);
+      show("Cannot persist voice preferences.");
+    }
+  };
+  function fail(id: number, e: unknown) {
+    if (!session.current(id)) return;
+    const permission =
+      e instanceof DOMException &&
+      [
+        "NotAllowedError",
+        "NotFoundError",
+        "NotReadableError",
+        "OverconstrainedError",
+      ].includes(e.name);
+    session.move(permission ? "UNAVAILABLE" : "ERROR");
+    show(
+      permission
+        ? "Microphone unavailable. Check permission and device selection."
+        : e instanceof Error
+          ? e.message
+          : typeof e === "string"
+            ? e
+            : "Voice unavailable. You can type instead.",
+    );
+  }
+  async function resolveVoice(id: number) {
+    if (!prefs.enabled || (prefs.engine && prefs.speaker)) return prefs;
+    const c = await speech<Catalog>("catalog");
+    if (!session.current(id)) throw Error("Cancelled");
+    const engine =
+      c.engines.find((x) => x.language === "en-US") || c.engines[0];
+    return {
+      ...prefs,
+      engine: prefs.engine || engine?.id || "",
+      speaker: prefs.speaker || selectVoice(c.voices),
+    };
+  }
+  async function say(text: string, id = session.cancel()) {
+    if (!session.current(id)) return;
+    session.move("GENERATING_RESPONSE");
+    try {
+      await session.speak(id, text, await resolveVoice(id));
+    } catch (e) {
+      fail(id, e);
     }
   }
+  async function send(raw: string, spoken = false) {
+    const q = raw.trim().slice(0, 400);
+    if (!q) return;
+    const id = session.cancel();
+    show("");
+    set("");
+    transcript("");
+    const cmd = voiceCommand(q);
+    if (cmd) {
+      if (cmd === "stop") memory.current.pending = undefined;
+      if (cmd === "mute" || cmd === "unmute") update({ muted: cmd === "mute" });
+      if (cmd === "repeat" && session.last) await say(session.last, id);
+      else
+        show(
+          cmd === "stop"
+            ? "Microphone off."
+            : cmd === "repeat"
+              ? "No previous reply."
+              : cmd === "mute"
+                ? "Core muted."
+                : "Core unmuted.",
+        );
+      return;
+    }
+    session.move("UNDERSTANDING");
+    try {
+      let choice: { task?: string; priority?: string } = {};
+      let source = "Offline lookup";
+      if (prefs.model) {
+        try {
+          choice = await ollama(prefs.model).select(q, checks);
+          source = "Ollama · " + prefs.model;
+        } catch {
+          if (!session.current(id)) return;
+          show("Local model unavailable. Using offline lookup.");
+        }
+      }
+      if (!session.current(id)) return;
+      session.move("EXECUTING_TOOL");
+      const result = converse(rows, q, memory.current, choice.task, context);
+      suggest(choice.priority || "");
+      history((items) => [
+        ...items.slice(-29),
+        { q, result, source, priority: choice.priority },
+      ]);
+      if (result.route) navigate?.(result.route);
+      const response =
+        result.heading +
+        ". " +
+        (result.value ? result.value + ". " : "") +
+        result.body +
+        (choice.priority ? " Suggested priority. " + choice.priority : "");
+      await say(response, id);
+      if (!session.current(id) || session.phase === "ERROR") return;
+      if (result.draft) {
+        session.move("WAITING_FOR_CONFIRMATION");
+        return;
+      }
+      if (spoken && prefs.enabled && prefs.mode !== "Push to talk") {
+        await new Promise((resolve) => setTimeout(resolve, 380));
+        if (session.current(id)) void listen();
+      }
+    } catch (e) {
+      fail(id, e);
+    }
+  }
+  async function listen(kind = "normal") {
+    const id = session.cancel();
+    show("");
+    transcript("");
+    if (!prefs.enabled) {
+      configure(true);
+      show("Enable voice interaction before starting the microphone.");
+      return;
+    }
+    if (kind === "speaker") {
+      await say("Good day, Jay. Core is ready. How can I help?", id);
+      return;
+    }
+    try {
+      session.move("INITIALIZING");
+      const config = kind === "test" ? prefs : await resolveVoice(id);
+      if (!session.current(id)) return;
+      if (!config.engine && kind !== "test")
+        throw Error("No local recognition engine. Use typed input.");
+      if (kind === "normal" && prefs.mode === "Wake word") {
+        const wake = await session.hear(id, config, "wake");
+        if (!wake) return;
+        if (
+          wake.confidence < 0.62 ||
+          !/^(hey|okay) core[.!]?$/i.test(wake.text)
+        )
+          throw Error("Wake phrase not confirmed. Microphone off.");
+        session.move("COMPLETED");
+        const previous = session.last;
+        await say("Listening.", id);
+        if (session.current(id)) session.last = previous;
+        if (!session.current(id) || session.phase === "ERROR") return;
+      }
+      const r = await session.hear(
+        id,
+        config,
+        kind === "test" ? "test" : "listen",
+      );
+      if (!r) return;
+      if (kind === "test") {
+        show(r.text);
+        return;
+      }
+      if (!r.text)
+        throw Error("I didn't catch that. Try again or type your question.");
+      const heard = r.text.slice(0, 400);
+      transcript(heard);
+      if (kind === "recognize") {
+        session.move("COMPLETED");
+        show("Recognition test · " + heard);
+        return;
+      }
+      if (voiceCommand(heard)) {
+        await send(heard, true);
+        return;
+      }
+      if (config.review || r.confidence < 0.45) {
+        set(heard);
+        session.move("WAITING_FOR_CONFIRMATION");
+        show("Check the transcript, then press Send.");
+        return;
+      }
+      await send(heard, true);
+    } catch (e) {
+      fail(id, e);
+    }
+  }
+  useEffect(() => {
+    session.cancel();
+    history([]);
+    suggest("");
+    memory.current = empty();
+    session.last = "";
+    pick("");
+    transcript("");
+    set("");
+    if (!greeted.current) {
+      greeted.current = true;
+      if (prefs.enabled && prefs.greet && !prefs.muted)
+        void say(greeting(rows));
+    }
+    return () => {
+      session.cancel();
+    };
+  }, [rows, suggest]);
+  useEffect(() => {
+    if (
+      notification === "Saved locally" &&
+      prefs.notifications &&
+      prefs.enabled &&
+      !prefs.muted &&
+      !open
+    )
+      void say("Saved locally.");
+  }, [notification]);
+  useEffect(() => {
+    if (open) {
+      set(question);
+      if (auto.current) {
+        auto.current = false;
+        void listen();
+      }
+    }
+  }, [question]);
+  useEffect(() => {
+    const key = (e: KeyboardEvent) => {
+      if (
+        !prefs.enabled ||
+        e.repeat ||
+        e.key !== prefs.shortcut ||
+        (!open && document.querySelector("dialog[open]"))
+      )
+        return;
+      e.preventDefault();
+      if (!open) {
+        auto.current = true;
+        openPanel?.();
+      } else if (listening) stop();
+      else if (!settings) void listen();
+    };
+    const blur = () => {
+      if (session.phase !== "IDLE") stop();
+    };
+    window.addEventListener("keydown", key);
+    window.addEventListener("blur", blur);
+    return () => {
+      window.removeEventListener("keydown", key);
+      window.removeEventListener("blur", blur);
+    };
+  });
+  useEffect(() => {
+    end.current?.scrollIntoView?.({ block: "nearest" });
+  }, [messages, phase]);
+  if (!open)
+    return busy ? (
+      <button className="coreStop" onClick={stop}>
+        <Square />
+        Stop Core
+      </button>
+    ) : null;
   return (
-    <Modal label="CoreForm AI" className="assistant" close={close}>
+    <Modal label="CoreForm AI" className="assistant" close={dismiss}>
       <header>
-        <Sparkles />
-        <h2>CoreForm AI</h2>
         <button
-          aria-label="Clear conversation"
+          aria-label={settings ? "Back to conversation" : "Voice settings"}
           onClick={() => {
-            generation.current++;
-            lock(false);
-            history([]);
-            suggest("");
-            set("");
-            show("");
+            stop();
+            configure(!settings);
           }}
         >
+          {settings ? <ChevronLeft /> : <Settings2 />}
+        </button>
+        <h2>CoreForm AI</h2>
+        <button aria-label="Clear conversation" onClick={clear}>
           <Trash2 />
         </button>
-        <button aria-label="Close assistant" onClick={close}>
+        <button aria-label="Close assistant" onClick={dismiss}>
           <X />
         </button>
       </header>
-      <details>
-        <summary>
-          {model ? "Ollama · " + model : "Offline lookup · AI off"}
-        </summary>
-        <p>
-          Selecting a local model sends your questions and status labels to
-          Ollama on this device. No database rows are sent. Use a trusted local
-          runtime. Model choices reset at restart.
-        </p>
-        <button
-          disabled={busy}
-          onClick={async () => {
-            try {
-              const names = await listModels();
-              list(names);
-              if (!names.includes(model)) {
-                setModel("");
-                suggest("");
-              }
-              show(
-                names.length
-                  ? "Choose a local model."
-                  : "No local models installed.",
-              );
-            } catch {
-              list([]);
-              suggest("");
-              setModel("");
-              show(
-                "Ollama unavailable on this device. Offline tools remain available.",
-              );
-            }
-          }}
+      <div className="voiceDeck" data-phase={phase}>
+        <div
+          className="coreOrb"
+          aria-hidden="true"
+          style={{ transform: "scale(" + (1 + energy * 0.18) + ")" }}
         >
-          Find local models
-        </button>
-        <label>
-          Provider
-          <select
-            disabled={busy}
-            value={model}
-            onChange={(e) => {
-              setModel(e.target.value);
-              suggest("");
-              show("");
-            }}
-          >
-            <option value="">Offline lookup</option>
-            {models.map((m) => (
-              <option key={m} value={m}>
-                Ollama · {m}
-              </option>
-            ))}
-          </select>
-        </label>
-      </details>
-      <div className="transcript" aria-live="polite">
-        {!messages.length && (
-          <>
-            <h3>{page} · Ask your studio</h3>
-            <p>Check records or prepare a draft. Only you can save changes.</p>
-            <h3>Studio checks · rule based</h3>
-            {actions.map((a) => (
-              <p key={a}>{a}</p>
-            ))}
-          </>
-        )}
-        {messages.map(({ q, result: r, source, priority }, i) => (
-          <div key={i}>
-            <div className="question">{q}</div>
-            <div className="answer">
-              <small>
-                {source} ·{" "}
-                {r.draft ||
-                r.heading.includes("draft") ||
-                r.heading.includes("suggestion")
-                  ? "Template"
-                  : "Read-only"}
-              </small>
-              <strong>{r.heading}</strong>
-              {r.value && <b>{r.value}</b>}
-              <div>{r.body}</div>
-              {priority && <p>AI-selected priority · {priority}</p>}
-              {r.draft && (
-                <button
-                  className="primary"
-                  onClick={() => {
-                    const [quote, line] = r.draft!;
-                    close();
-                    edit(quote, [line]);
-                  }}
-                >
-                  Review draft
-                </button>
-              )}
-            </div>
-          </div>
-        ))}
-        {busy && <p>Reading studio data…</p>}
-        <div ref={end} />
-      </div>
-      {status && <small role="status">{status}</small>}
-      <div className="prompts">
-        {(prompts[page] || prompts.Dashboard).map((q) => (
-          <button disabled={busy} key={q} onClick={() => send(q)}>
-            {q}
-          </button>
-        ))}
-      </div>
-      <select
-        aria-label="Draft context"
-        value={context}
-        onChange={(e) => pick(e.target.value)}
-      >
-        <option value="">Context · choose product or order</option>
-        {rows
-          .filter(
-            (r) =>
-              ["Products", "Orders"].includes(r.kind) &&
-              r.status !== "Archived",
-          )
-          .map((r) => (
-            <option key={r.id} value={r.id}>
-              {r.kind} · {r.name} · {r.id}
-            </option>
-          ))}
-      </select>
-      <form
-        onSubmit={(e) => {
-          e.preventDefault();
-          send(text);
-        }}
-      >
-        <input
-          autoFocus
-          maxLength={400}
-          aria-label="Question"
-          placeholder="Ask about your business…"
-          value={text}
-          onChange={(e) => set(e.target.value)}
-        />
+          <i />
+          <i />
+          <i />
+          <b />
+        </div>
+        <div>
+          <strong>CORE</strong>
+          <small aria-live="polite">
+            {phase.replaceAll("_", " ").toLowerCase()}
+          </small>
+          <small>
+            {listening
+              ? "Microphone active"
+              : phase === "INITIALIZING"
+                ? "Starting mic"
+                : "Mic off"}{" "}
+            · {prefs.enabled ? prefs.shortcut : "Voice disabled"}
+          </small>
+        </div>
         <button
           className="primary"
-          disabled={busy || !text.trim()}
-          aria-label="Send"
+          disabled={settings && !busy}
+          title={busy ? "Stop Core" : prefs.mode}
+          aria-label={busy ? "Stop Core" : "Start voice"}
+          onClick={() => (busy ? stop() : listen())}
         >
-          <Send />
+          {busy ? <Square /> : <Mic />}
         </button>
-      </form>
+        <button
+          aria-label={prefs.muted ? "Unmute" : "Mute"}
+          onClick={() => update({ muted: !prefs.muted })}
+        >
+          {prefs.muted ? <VolumeX /> : <Volume2 />}
+        </button>
+        <button
+          aria-label="Repeat reply"
+          disabled={!session.last || !prefs.enabled || prefs.muted}
+          onClick={() => say(session.last)}
+        >
+          <RotateCcw />
+        </button>
+      </div>
+      {status && (
+        <small role="status" className="voiceNotice">
+          {status}
+        </small>
+      )}
+      {settings ? (
+        <VoiceSettings
+          {...{ prefs, update, busy, show, clear }}
+          test={listen}
+        />
+      ) : (
+        <>
+          <details>
+            <summary>
+              {prefs.model
+                ? "Ollama · " + prefs.model
+                : "Offline lookup · AI off"}
+            </summary>
+            <Models {...{ prefs, update, busy, show }} />
+          </details>
+          <div className="transcript" aria-live="polite">
+            {!messages.length && (
+              <>
+                <h3>{page} · Ask your studio</h3>
+                <p>
+                  Welcome, Jay. Ask about your workshop, compare periods or
+                  prepare a draft.
+                </p>
+                <h3>Studio checks · rule based</h3>
+                {checks.map((a) => (
+                  <p key={a}>{a}</p>
+                ))}
+              </>
+            )}
+            {messages.map(({ q, result: r, source, priority }, i) => (
+              <div key={i}>
+                <div className="question">{q}</div>
+                <div className="answer">
+                  <small>
+                    {source} ·{" "}
+                    {r.draft || /draft|suggestion/i.test(r.heading)
+                      ? "Template"
+                      : "Read-only"}
+                  </small>
+                  <strong>{r.heading}</strong>
+                  {r.value && <b>{r.value}</b>}
+                  <div>{r.body}</div>
+                  {priority && <p>AI-selected priority · {priority}</p>}
+                  {r.route && (
+                    <button
+                      onClick={() => {
+                        navigate?.(r.route!);
+                        dismiss();
+                      }}
+                    >
+                      View {r.route.page}
+                    </button>
+                  )}
+                  {r.draft && (
+                    <button
+                      className="primary"
+                      onClick={() => {
+                        const [record, ...lines] = r.draft!;
+                        dismiss();
+                        edit(
+                          { ...record },
+                          lines.map((line) => ({ ...line })),
+                        );
+                      }}
+                    >
+                      Review draft
+                    </button>
+                  )}
+                </div>
+              </div>
+            ))}
+            <div ref={end} />
+          </div>
+          <div className="prompts">
+            {(prompts[page] || prompts.Dashboard).map((q) => (
+              <button disabled={busy} key={q} onClick={() => send(q)}>
+                {q}
+              </button>
+            ))}
+          </div>
+          <select
+            aria-label="Draft context"
+            value={context}
+            onChange={(e) => pick(e.target.value)}
+          >
+            <option value="">Context · choose product or order</option>
+            {rows
+              .filter(
+                (r) =>
+                  ["Products", "Orders"].includes(r.kind) &&
+                  r.status !== "Archived",
+              )
+              .map((r) => (
+                <option key={r.id} value={r.id}>
+                  {r.kind} · {r.name} · {r.id}
+                </option>
+              ))}
+          </select>
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
+              void send(text, !!preview);
+            }}
+          >
+            <input
+              autoFocus
+              maxLength={400}
+              aria-label="Question"
+              placeholder="Ask Core or edit your transcript"
+              value={text}
+              onChange={(e) => set(e.target.value)}
+            />
+            <button
+              className="primary"
+              disabled={!text.trim()}
+              aria-label="Send"
+            >
+              <Send />
+            </button>
+          </form>
+        </>
+      )}
     </Modal>
   );
 }

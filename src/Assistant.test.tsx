@@ -6,6 +6,7 @@ import { Assistant } from "./Assistant";
 import { fresh } from "./schema";
 vi.mock("@tauri-apps/api/core", () => ({ invoke: vi.fn() }));
 afterEach(() => {
+  window.localStorage?.clear();
   cleanup();
   vi.resetAllMocks();
 });

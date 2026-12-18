@@ -15,7 +15,7 @@ export type Memory = {
   pending?: string;
 };
 export type Reply = Answer & {
-  route?: { page: string; search?: string; period?: Period; ids?: string[] };
+  route?: { page: string; period?: Period; ids?: string[] };
   focus?: string;
 };
 export const empty = (): Memory => ({ readings: [] });
@@ -31,6 +31,7 @@ function range(q: string, now: string): Period | undefined {
       return;
     return { from: iso[0], to: iso.at(-1)! };
   }
+  if (/\b(next|tomorrow)\b/.test(q)) return;
   const prior = /last|previous/.test(q);
   const d = new Date(now);
   if (/yesterday/.test(q)) {
@@ -213,7 +214,13 @@ export function converse(
       route: { page, period: when },
     };
   }
-  const order = l.all("Orders").filter((r) => has(r.id) || has(r.name));
+  const allOrders = l.all("Orders");
+  const explicit = allOrders.filter((r) => has(r.id));
+  const order = explicit.length
+    ? explicit
+    : allOrders.filter(
+        (r) => has(r.name) && /order|status|balance|message/.test(q),
+      );
   const customers = l.all("Customers").filter((r) => has(r.name) || has(r.id));
   const products = l
     .all("Products")
@@ -230,7 +237,12 @@ export function converse(
   if (order.length > 1 || customers.length > 1 || products.length > 1)
     return ask("More than one record matches. Which ID do you mean?");
   const customer =
-    customers[0] || (ref?.kind === "Customers" ? ref : undefined);
+    customers[0] ||
+    (ref?.kind === "Customers"
+      ? ref
+      : ref?.kind === "Orders" && /customer/.test(q)
+        ? l.find(ref.customer)
+        : undefined);
   const linked = customer
     ? l.all("Orders").filter((o) => o.customer === customer.id)
     : [];
@@ -249,7 +261,11 @@ export function converse(
     const result = prepareDraft(rows, q, mem, id, customer?.id);
     if (result) return result;
   }
-  if (customer && /balance|customer|details/.test(q) && !/\border\b/.test(q)) {
+  if (
+    customer &&
+    /balance|customer|details|owe/.test(q) &&
+    !/\border\b/.test(q)
+  ) {
     mem.focus = customer.id;
     return {
       heading: customer.name,
@@ -273,7 +289,7 @@ export function converse(
         o.status +
         " · remaining balance. Due " +
         (o.due || "date unset"),
-      route: command ? { page: "Orders", search: o.id } : undefined,
+      route: command ? { page: "Orders", ids: [o.id] } : undefined,
     };
   }
   if (
@@ -303,12 +319,13 @@ export function converse(
     mem.focus = filtered.length === 1 ? filtered[0].id : customer?.id;
     return {
       ...answer(customer ? linked : rows, task, q, id, now),
-      route: command
-        ? { page: "Orders", search: customer?.id, ids: mem.results }
-        : undefined,
+      route: command ? { page: "Orders", ids: mem.results } : undefined,
     };
   }
-  if (/order|customer/.test(q) && !/balance|message|draft/.test(q))
+  if (
+    /order|customer/.test(q) &&
+    !/balance|message|draft|top|revenue|profit/.test(q)
+  )
     return ask("Which order ID or customer do you mean?");
   if (
     /\b(stock|inventory|spools?|filament)\b/.test(q) &&
@@ -380,7 +397,7 @@ export function converse(
   const previous = mem.readings.at(-1);
   const followPeriod =
     !metric &&
-    /how about|what about|last month|previous month|yesterday|last week/.test(
+    /how about|what about|last month|previous month|yesterday|last week|this month|this week|this year/.test(
       q,
     ) &&
     classify(q) === "help";

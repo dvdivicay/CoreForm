@@ -1,8 +1,10 @@
 # CoreForm Studio
 
-Local Windows workshop manager for quotations, 3D printing, inventory and business reporting. Version 0.2.0 is a preview. Keep using the original workbook until reconciliation, acceptance testing and recovery verification are complete.
+Local Windows workshop manager for quotations, 3D printing, inventory and business reporting. Version 0.3.0 is a preview. Keep using the original workbook until reconciliation, acceptance testing and recovery verification are complete.
 
 See the [design system](docs/DESIGN_SYSTEM.md) and [optional local assistant](docs/AI_INTEGRATION.md). Use `npm run test:layout` with Chrome installed for browser checks using synthetic records.
+
+See [Core Voice Intelligence](docs/VOICE.md) for microphone consent, speech settings and test coverage. Voice and local inference are opt-in.
 
 ## Development
 
@@ -11,6 +13,7 @@ Install Node with npm, Rust stable x64 MSVC, Visual Studio C++ Build Tools with 
 - Restore dependencies with `npm ci`. Cargo resolves its locked dependencies during compilation.
 - Run `npm run tauri dev` from the repository root. The web-only Vite server has no database bridge.
 - Run `npm test`, `npm run lint`, `npm run build` and `cargo test --manifest-path src-tauri/Cargo.toml`.
+- The Windows speech build uses the x64 .NET Framework 4 compiler and System.Speech. After the Rust tests, run `npm run test:voice` with Chrome and the US English speech components installed. It uses synthetic audio only.
 - Build with `npm run tauri build`. Look in src-tauri/target/release for coreform-studio.exe and bundle/nsis for setup. No signing certificate is configured.
 - Optional workbook audit uses Python with openpyxl installed into .localtools. Run `python scripts/audit.py` on the expected V2 export only. Review the output for private metadata before committing changes.
 

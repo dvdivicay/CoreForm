@@ -1,6 +1,6 @@
 {
   "name": "coreform-studio",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "",
   "main": "index.js",
   "directories": {
@@ -8,6 +8,7 @@
   },
   "scripts": {
     "test": "vitest run",
+    "test:voice": "node scripts/voice.cjs",
     "test:layout": "node scripts/layout.cjs",
     "dev": "vite",
     "build": "tsc --noEmit && vite build",

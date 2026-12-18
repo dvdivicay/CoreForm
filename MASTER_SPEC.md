@@ -1969,3 +1969,11 @@ Provide an executive dashboard with interactive performance and cash flow, produ
 CoreForm AI must remain optional. Provide context prompts, session controls and explicit offline and local model states. Use bounded read-only tools for questions about workshop performance and operations. Keep deterministic ledger totals distinct from model interpretation. Require explicit review and confirmation before any change. Never silently transmit records to external providers. Keep the application fully operational without inference.
 
 Follow the verified branch workflow in AGENTS.md, preserve private sources and keep the design system and AI integration documentation current.
+
+## 40. Core conversational voice
+
+Extend the existing assistant with local speech input, energy-based endpoint detection, optional wake phrases, visible continuous sessions, interruptible speech, contextual date and entity references and controlled Studio navigation. Use an original measured voice. Keep activation, startup briefings, notifications and inference configurable. Display the actual microphone and playback states. Preserve keyboard and typed access on service failures.
+
+Do not retain raw audio or silently transmit records. Wake phrases provide no authorization. Require human review and explicit editor confirmation for every business change. Never permit arbitrary model commands, direct SQL, autonomous printing or LAN printer actions. Store display and voice preferences separately from business data. Keep existing records intact.
+
+Validate service boundaries and the installed Windows speech APIs with isolated data. Distinguish synthetic checks from actual user speech and model performance. See docs/VOICE.md for operation and limitations.

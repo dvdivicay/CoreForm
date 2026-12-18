@@ -60,3 +60,36 @@ test("navigation, filtering and greeting use supplied records", () => {
   expect(greeting(rows, 10)).toContain("Good morning, Jay");
   expect(ask("Compare them").value).toBeUndefined();
 });
+
+test("result references retain customer and ordered product identity", () => {
+  const memory = empty();
+  const rr = [
+    ...rows.map((r) =>
+      r.kind === "Orders"
+        ? { ...r, name: "Project " + r.id, customer: "CU-1" }
+        : r.kind === "Lines"
+          ? { ...r, product: r.sale === "A" ? "P1" : "P2" }
+          : r,
+    ),
+    { ...fresh("Customers"), id: "CU-1", name: "Fixture Person" },
+    { ...fresh("Products"), id: "P1", name: "Bracket" },
+    { ...fresh("Products"), id: "P2", name: "Panel" },
+  ];
+  const ask = (q: string) =>
+    converse(rr, q, memory, undefined, "", "2024-03-03");
+  expect(ask("Top products this year").body).toContain("Panel");
+  expect(ask("Tell me about the second product").heading).toBe("Bracket");
+  expect(ask("Find order B").heading).toBe("Project B");
+  expect(ask("What does that customer owe?").value).toBe(money(22500));
+  expect(ask("Sales next month").value).toBeUndefined();
+});
+test("financial context remains independent of unrelated requests", () => {
+  const ask = session();
+  expect(ask("How about last month?").value).toBeUndefined();
+  expect(ask("Show this month's financial report").route?.period).toEqual({
+    from: "2024-03-01",
+    to: "2024-03-03",
+  });
+  expect(ask("How much was my profit last month?").value).toBe(money(10000));
+  expect(ask("Compare those results").value).toBeUndefined();
+});

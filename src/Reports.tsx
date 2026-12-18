@@ -149,6 +149,7 @@ export function Paper({ r, rows }: { r: Row; rows: Row[] }) {
   );
 }
 export function Reports({
+  period,
   rows,
   page,
   priority,
@@ -156,14 +157,15 @@ export function Reports({
 }: {
   rows: Row[];
   page: string;
+  period?: { from: string; to: string };
   priority: string;
   ask: (q: string) => void;
 }) {
   const l = ledger(rows),
     now = today(),
     cfg = l.find("business");
-  const [from, start] = useState(now.slice(0, 7) + "-01"),
-    [to, end] = useState(now),
+  const [from, start] = useState(period?.from || now.slice(0, 7) + "-01"),
+    [to, end] = useState(period?.to || now),
     [type, choose] = useState(page === "Cash flow" ? "Cash flow" : "Sales");
   const within = (d: string) => d >= from && d <= to;
   const m = l.metrics(from, to),

@@ -21,3 +21,7 @@ Switch between cards and tables on products, filament stock, orders, print jobs 
 Use the layers control in the header to reduce visual effects. Theme and effects are remembered on this device.
 
 Open Ask to use [CoreForm AI](AI_INTEGRATION.md). Offline lookup works without setup. Choose a product under Context and ask for a quotation. Review the draft, choose a customer and check all amounts before saving. Close the editor without saving to discard it. Clear conversation erases the panel history.
+
+## Talk to Core
+
+Open Ask and choose the sliders icon. In Core Voice Intelligence, enable voice interaction, choose your devices and test the microphone and speaker. Press F8 or select the microphone, ask a question, pause and review the transcript. Press Send. Try asking for revenue this month, then last month, then a comparison. The square button stops Core. Read the [voice guide](VOICE.md) before enabling hands-free conversation or spoken business summaries.

@@ -1,6 +1,6 @@
 {
   "productName": "CoreForm Studio",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "identifier": "com.coreform.studio",
   "build": {
     "beforeDevCommand": "npm run dev",
@@ -24,13 +24,8 @@
   },
   "bundle": {
     "active": true,
-    "resources":["gen/CoreSpeech.exe"],
-    "targets": [
-      "nsis"
-    ],
-    "icon": [
-      "icons/icon.ico",
-      "icons/icon.png"
-    ]
+    "resources": ["gen/CoreSpeech.exe"],
+    "targets": ["nsis"],
+    "icon": ["icons/icon.ico", "icons/icon.png"]
   }
 }

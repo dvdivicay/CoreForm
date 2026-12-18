@@ -36,3 +36,11 @@ Verified lint, 25 frontend tests, TypeScript, production build, 7 Rust tests, 15
 ## Core services, 19 December 2026
 
 Started from verified feature/studio-redesign at 1459c55. Added typed read-only conversation, date comparisons, draft preparation and a private in-memory Windows speech bridge. The existing Ollama adapter now consumes bounded streamed selections and supports cancellation. No database changes. Phase 1 verification passed with 28 frontend tests, lint and the production frontend build. Eight Rust tests passed including synthesis, streamed model validation and isolated recovery. Windows US English dictation reproduced a synthetic order inquiry verbatim. Next integrate audio capture, settings and interruption in the panel. No live inference or user speech accuracy claim.
+
+## Core Voice Intelligence 0.3.0, 19 December 2026
+
+Verified the first services push at 02949ca. Added the voice panel, device and privacy settings, personalized local greeting, spoken replies and optional save notifications. Wired read-only tools to contextual comparisons, filtered navigation and editor-only draft review. Added local input segmentation, corrective transcript review, playback metering, cancellation, visible wake and continuous sessions and typed fallback.
+
+Validation passed with 33 frontend tests, eight Rust tests, lint, strict TypeScript, optimized frontend, 17 layout captures and the Windows synthetic speech workflow. Fixed a dashboard transcription error with English navigation hints. Verified foreground wake detection, continuous re-entry, playback cancellation, microphone shutdown, preference reload and unavailable input fallback. Two isolated Windows QA launches verified preference persistence. Produced the 0.3.0 installer without running it. No migration, install, live Studio startup or production profile access.
+
+Live speech remains unverified. The brief approved physical input check measured no signal. No Ollama installation or model download was performed. See TEST_REPORT.md, VOICE.md and KNOWN_ISSUES.md for evidence and limitations.

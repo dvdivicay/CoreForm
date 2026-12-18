@@ -5,6 +5,7 @@ import { HashRouter, useLocation, useNavigate } from "react-router-dom";
 import { Grid } from "./Grid";
 import { Gallery, Photo } from "./Gallery";
 import { Modal, Navigation, names, Timeline } from "./ui";
+import type { Reply } from "./conversation";
 import { Assistant } from "./Assistant";
 import { Sparkles, Layers } from "lucide-react";
 
@@ -42,6 +43,8 @@ function App() {
     [message, notify] = useState(""),
     [small, collapse] = useState(false),
     [query, search] = useState("");
+  const [filter, filterBy] = useState<Reply["route"]>();
+  const scoped = filter?.page === page ? filter : undefined;
   const [priority, suggest] = useState("");
   const [assistant, showAI] = useState<string | null>(null);
   const [flat, reduce] = useState(localStorage.effects === "off");
@@ -69,6 +72,7 @@ function App() {
   useEffect(() => {
     select(undefined);
     search("");
+    filterBy((f) => (f?.page === page ? f : undefined));
     setDraft(undefined);
   }, [page]);
   async function commit(batch: Row[]) {
@@ -81,7 +85,11 @@ function App() {
         if (!data.length) await commit([settings(), machine()]);
         else update(data);
       })
-      .catch((e) => notify(String(e)));
+      .catch(() =>
+        notify(
+          "Studio data is unavailable. Core cannot retrieve business information.",
+        ),
+      );
   }, []);
   useEffect(() => {
     if (message === "Saved locally") {
@@ -108,7 +116,15 @@ function App() {
     "Recovery",
     "Calculator",
   ].includes(page);
-  const data = l.all(page).filter(matches);
+  const data = l
+    .all(page)
+    .filter(matches)
+    .filter((r) => !scoped?.ids || scoped.ids.includes(r.id));
+  function navigate(route: NonNullable<Reply["route"]>) {
+    filterBy(route);
+    search("");
+    go("/" + route.page);
+  }
   const run = async (fn: () => Promise<void>) => {
     try {
       await fn();
@@ -193,6 +209,11 @@ function App() {
             </button>
           )}
           <div inert={Boolean(view || draft)} className="workspace">
+            {scoped?.ids && (
+              <button onClick={() => filterBy(undefined)}>
+                Clear Core filter · {scoped.ids.length} matches
+              </button>
+            )}
             {regular ? (
               <>
                 <div className="toolbar">
@@ -258,14 +279,18 @@ function App() {
               <Migration {...{ rows, commit }} />
             ) : (
               <Reports
+                period={scoped?.period}
                 priority={priority}
                 ask={ask}
-                key={page}
+                key={page + JSON.stringify(scoped?.period)}
                 {...{ page, rows }}
               />
             )}
           </div>
           <Assistant
+            navigate={navigate}
+            openPanel={() => ask()}
+            notification={message}
             {...{ rows, page, edit, suggest, question: assistant }}
             close={() => showAI(null)}
           />

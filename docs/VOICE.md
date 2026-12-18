@@ -1,0 +1,35 @@
+# Core Voice Intelligence
+
+## First use
+
+Open **Ask**, then the sliders button labeled **Voice settings**. Voice interaction is off until enabled. Start with **Test speaker** and **Test microphone**. Choose a microphone after granting Windows and WebView2 permission. Some devices only appear by name after access is granted. **Test recognition** transcribes a sample without running a business tool. Choose a Windows voice, speed, volume and output. The automatic setting prefers a supported English male desktop voice, with a slightly slower rate. Use the Windows default output if device selection is unavailable.
+
+Use the microphone button or F8 while Studio has focus. The shortcut can be changed. Wait for the listening indicator. Speak, then pause. With review on, check the transcript, correct the text and press Send. Low confidence prompts require review even if automatic submission is selected.
+
+- **Push to talk** listens for one utterance.
+- **Wake word** starts a visible foreground session. Say “Hey Core” or “Okay Core” separately. Wait for the spoken cue or listening indicator, then ask the question. A failed detection or timeout ends capture. This does not authenticate the speaker.
+- **Continuous** resumes listening after a reply. Disable transcript review for hands-free turns. A draft pauses the session for visual review. With the microphone active, say “Core, end conversation” to stop. During playback use Stop or the shortcut to interrupt. The microphone is closed during synthesis and playback to prevent feedback.
+
+The square button, Escape, closing the panel or switching focus away from Studio stops the session. Disable voice entirely in settings. Muting controls speech output. Startup briefings and save confirmations have independent opt-ins. Spoken business information can be heard by others nearby.
+
+## Working with records
+
+Ask for revenue this month, follow up with “How about last month?” and then “Compare them.” Comparisons run chronologically. A month in progress may be compared with a full previous month. Percentages require a positive baseline. Use YYYY-MM-DD for typed custom dates. Stock and balances are current snapshots.
+
+Ask to open the pricing calculator, show pending orders, show PETG stock or list products by revenue. Clear Core filter restores all records after a filtered navigation. Selected records and ordinal references such as the second product use session context. Be specific about shared names and verify dates.
+
+For a custom quotation give grams, material or spool ID and duration. Check machine basis, material, customer and every price in the editor. Expense and order drafts also require review. No spoken agreement can save a draft. Core cannot send messages or operate a printer.
+
+## Implementation
+
+The WebView captures mono audio only after activation. The audio worklet groups samples into 32 ms frames at 16 kHz. An adaptive energy threshold, short pre-roll and silence timer segment speech. Each segment is bounded to about 29 seconds. The listening timeout is separate. Recognition and playback use separate audio sessions. The orb responds to measured input amplitude or the playback analyser. Local synthesis prepares the next chunk during playback. Motion follows the Studio accessibility controls.
+
+A fixed C# helper uses the Windows .NET Framework System.Speech APIs. Cargo compiles it under ignored gen and Tauri bundles it as a resource. Rust launches only that fixed helper without a shell. Messages pass over private pipes. Neither audio nor text is placed on a command line. The bridge accepts only catalog, synthesis, dictation and wake grammar requests. Timeouts and cancellation terminate the child process. There is no raw recording store.
+
+Windows desktop dictation and local voices were chosen because this laptop already has them. Whisper.cpp and faster-whisper would add model files and another runtime or native build. Piper requires a separate engine and licensed voice model. Reconsider these if local English dictation quality or voice naturalness is insufficient. No cloud speech API or background wake service is used.
+
+Session controls invalidate stale responses. The active model request is abortable. Only a complete validated selection can run a read-only tool. Preferences use the separate core.voice.v1 WebView storage key. Conversation history is memory-only, limited to 30 turns and cleared on record refresh or exit. Choose Clear on close for shorter retention. No business schema changes are needed.
+
+## Verification
+
+Run the locked Rust tests first to compile the speech bridge. Run npm run test:voice on Windows with Chrome, US English desktop recognition and a local voice installed. This test injects audio generated in memory, uses the real Windows helper and muted browser playback, and substitutes a synthetic Studio list. It checks the microphone track lifecycle, speech, navigation, wake phrase, continuous mode, unavailability, preference reload and absence of saves. Do not point tests at a production profile.
