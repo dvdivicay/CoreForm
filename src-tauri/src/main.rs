@@ -2,6 +2,7 @@
 mod attachments;
 mod checks;
 mod local_model;
+mod speech;
 mod snapshots;
 use rusqlite::{params, Connection};
 use serde_json::{json, Value};
@@ -219,6 +220,8 @@ fn main() {
             backup,
             attachments::files,
             local_model::local_model,
+            speech::voice,
+            speech::cancel_voice,
             snapshots::folder
         ])
         .run(tauri::generate_context!())

@@ -118,6 +118,7 @@ export function answer(
   q: string,
   context: string,
   now = today(),
+  start?: string,
 ): Answer {
   const l = ledger(rows),
     d = new Date(now),
@@ -125,14 +126,17 @@ export function answer(
       .toISOString()
       .slice(0, 10);
   const month = now.slice(0, 7) + "-01";
-  const from = /today/i.test(q)
-    ? now
-    : /week/i.test(q) || (task === "usage" && !/month/i.test(q))
-      ? monday
-      : /year/i.test(q)
-        ? now.slice(0, 4) + "-01-01"
-        : month;
+  const from =
+    start ||
+    (/today/i.test(q)
+      ? now
+      : /week/i.test(q) || (task === "usage" && !/month/i.test(q))
+        ? monday
+        : /year/i.test(q)
+          ? now.slice(0, 4) + "-01-01"
+          : month);
   if (
+    !start &&
     /\b(last|previous|yesterday|tomorrow|next)\b|\b\d{4}\b/i.test(q) &&
     [
       "summary",

@@ -24,6 +24,7 @@
   },
   "bundle": {
     "active": true,
+    "resources":["gen/CoreSpeech.exe"],
     "targets": [
       "nsis"
     ],

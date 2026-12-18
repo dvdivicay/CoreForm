@@ -1,6 +1,13 @@
 use serde_json::{json, Value};
 use std::time::Duration;
 
+static ACTIVE: std::sync::Mutex<Option<tauri::async_runtime::JoinHandle<()>>> =
+    std::sync::Mutex::new(None);
+pub fn cancel() {
+    if let Some(handle) = ACTIVE.lock().unwrap().take() {
+        handle.abort();
+    }
+}
 const ROOT: &str = "http://127.0.0.1:11434/api";
 fn safe_model(s: &str) -> bool {
     !s.is_empty()
@@ -29,13 +36,56 @@ async fn read_json(mut res: reqwest::Response) -> Result<Value, String> {
     }
     serde_json::from_slice(&buf).map_err(|_| "Unexpected model response".into())
 }
+async fn stream_selection(mut res: reqwest::Response) -> Result<String, String> {
+    if !res.status().is_success() {
+        return Err("Local model rejected the question".into());
+    }
+    let mut pending = Vec::new();
+    let mut result = String::new();
+    let mut bytes = 0;
+    while let Some(part) = res.chunk().await.map_err(|_| "Model stream interrupted")? {
+        bytes += part.len();
+        if bytes > 1048576 {
+            return Err("Selection too large".into());
+        }
+        pending.extend_from_slice(&part);
+        while let Some(pos) = pending.iter().position(|b| *b == b'\n') {
+            let line: Vec<_> = pending.drain(..=pos).collect();
+            let chunk: Value = serde_json::from_slice(&line).map_err(|_| "Invalid model stream")?;
+            result.push_str(
+                chunk["response"]
+                    .as_str()
+                    .ok_or("Missing model selection")?,
+            );
+            if chunk["done"] == true {
+                return Ok(result);
+            }
+        }
+    }
+    if !pending.is_empty() {
+        let chunk: Value = serde_json::from_slice(&pending).map_err(|_| "Invalid model stream")?;
+        if chunk["done"] == true {
+            result.push_str(chunk["response"].as_str().ok_or("Incomplete selection")?);
+            return Ok(result);
+        }
+    }
+    Err("Incomplete model stream".into())
+}
 #[tauri::command]
 pub async fn local_model(
     model: String,
     question: String,
     signals: Vec<String>,
 ) -> Result<Value, String> {
-    call(ROOT, model, question, signals).await
+    let (tx, mut rx) = tauri::async_runtime::channel(1);
+    let worker = tauri::async_runtime::spawn(async move {
+        let result = call(ROOT, model, question, signals).await;
+        let _ = tx.send(result).await;
+    });
+    if let Some(prev) = ACTIVE.lock().unwrap().replace(worker) {
+        prev.abort();
+    }
+    rx.recv().await.ok_or("Model cancelled")?
 }
 async fn call(
     root: &str,
@@ -102,16 +152,16 @@ async fn call(
         "help",
     ];
     let schema = json!({"type":"object","properties":{"task":{"type":"string","enum":tasks},"priority":{"type":"string","enum":signals}},"required":["task","priority"]});
-    let body = json!({"model":model,"stream":false,"format":schema,"options":{"temperature":0,"num_predict":100},"system":"Classify the business question using the task enum. Use products for ranked sales, revenue for total sales. Choose the most relevant action from the priority enum of current studio signals. Do not supply values or factual claims.","prompt":question});
+    let body = json!({"model":model,"stream":true,"format":schema,"options":{"temperature":0,"num_predict":100},"system":"Classify the business question using the task enum. Use products for ranked sales, revenue for total sales. Choose the most relevant action from the priority enum of current studio signals. Do not supply values or factual claims.","prompt":question});
     let res = client
         .post(format!("{root}/generate"))
         .json(&body)
         .send()
         .await
         .map_err(|_| "Local model did not respond in time")?;
-    let output = read_json(res).await?;
-    let parsed: Value = serde_json::from_str(output["response"].as_str().ok_or("No model output")?)
-        .map_err(|_| "Model did not return a supported action")?;
+    let output = stream_selection(res).await?;
+    let parsed: Value =
+        serde_json::from_str(&output).map_err(|_| "Model did not return a supported action")?;
     let task = parsed["task"].as_str().ok_or("Missing task")?;
     let priority = parsed["priority"].as_str().ok_or("Missing priority")?;
     if !tasks.contains(&task) || !signals.iter().any(|s| s == priority) {
@@ -174,10 +224,16 @@ mod tests {
                 let body=if path.starts_with("GET"){json!({"models":[{"name":"mini:1b","size":1},{"name":"proxy:1b","remote_host":"elsewhere","size":1},{"name":"other:cloud","size":1}]})}else{
  let payload:Value=serde_json::from_str(req.split_once("\r\n\r\n").unwrap().1).unwrap();
  assert_eq!(payload["prompt"],"Net income?");
- assert_eq!(payload["stream"],false);
+ assert_eq!(payload["stream"],true);
  assert_eq!(payload["format"]["properties"]["priority"]["enum"],json!(["Review monthly results"]));
- json!({"response":output.to_string()})
+ let data=output.to_string();
+ json!({"response":&data[1..],"done":true})
  }.to_string();
+                let body = if path.starts_with("POST") {
+                    format!("{}\n{}\n", json!({"response":"{","done":false}), body)
+                } else {
+                    body
+                };
                 write!(socket,"HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{}",body.len(),body).unwrap();
                 if !generation {
                     break;

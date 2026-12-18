@@ -32,3 +32,7 @@ Worked on feature/studio-redesign from origin/master at 880191d. Audited the exi
 Implemented the glass themes, compact navigation, dashboard, trends, card and table workflows, graphical calculator, original printer illustration, dynamic filament spools, attachment previews and on-demand STL inspection. Added CoreForm AI with explicit local model selection, offline lookups, validated tool choices and draft review. Retained the storage schema, ledger and pricing formulas.
 
 Verified lint, 25 frontend tests, TypeScript, production build, 7 Rust tests, 15 browser captures across four sizes, NSIS packaging and two installed launches. The pre-upgrade snapshot matched every SQLite table after both launches. No workbook import. See TEST_REPORT.md for evidence and KNOWN_ISSUES.md for remaining migration, model and release checks.
+
+## Core services, 19 December 2026
+
+Started from verified feature/studio-redesign at 1459c55. Added typed read-only conversation, date comparisons, draft preparation and a private in-memory Windows speech bridge. The existing Ollama adapter now consumes bounded streamed selections and supports cancellation. No database changes. Phase 1 verification passed with 28 frontend tests, lint and the production frontend build. Eight Rust tests passed including synthesis, streamed model validation and isolated recovery. Windows US English dictation reproduced a synthetic order inquiry verbatim. Next integrate audio capture, settings and interruption in the panel. No live inference or user speech accuracy claim.
