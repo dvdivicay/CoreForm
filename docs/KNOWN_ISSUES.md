@@ -26,4 +26,8 @@ The Windows speech tests use synthetic US English and a simulated input stream. 
 
 Local dictation can mishear names, dates and measurements. Keep review on. Wake mode expects a separate phrase and request. Use the keyboard shortcut or Stop during speech because capture is gated. Some systems restrict automatic startup audio and output routing.
 
-Ollama was absent. The provider interface handles streamed structured selection, cancellation and fallback. No local model quality or free-form dialogue is claimed. The offline path supports bounded business queries, templates and follow-ups. Unknown dates and ambiguous matches may need rephrasing. No external provider is enabled.
+## Core operations 0.4 preview
+
+Validated a portable local model on four synthetic routing cases. Slow startup, recognition errors, incorrect field assignment, ambiguous references and unsupported language remain possible. Check identities, units, pricing assumptions, date, payment method and totals on every preview. The default offline path supports fewer phrasings. Keep the model off for data that should not enter the local runtime. External providers are disabled by project policy.
+
+The conversational sale workflow prepares one line per proposal. Use the editor for complex orders. Payment tracking supports single-order receipts, existing scheduled installments and separate expense entries. Use the dedicated correction workflow for posted records. Undo affects one draft step. The wake phrase and the user's request remain separate utterances. English speech was tested with generated clips. Multilingual speech, live accent accuracy and acoustic reliability are unverified.

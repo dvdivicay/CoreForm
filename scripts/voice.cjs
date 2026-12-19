@@ -45,7 +45,7 @@ function speech(p) {
       const result = await speech(p);
       if (p.action === "listen" || p.action === "wake") {
         answers.push(result);
-        console.log("Synthetic", p.action, result);
+        console.log("Synthetic", p.action, result.confidence);
       }
       return result;
     });
@@ -86,7 +86,7 @@ function speech(p) {
                   due: "2031-10-01",
                 },
               ];
-            if (cmd === "save") window.writes++;
+            if (cmd === "save" || cmd === "confirm_core") window.writes++;
             return [];
           },
         };

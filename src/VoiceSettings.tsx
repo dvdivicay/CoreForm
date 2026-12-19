@@ -18,8 +18,9 @@ export function Models({
   return (
     <>
       <p>
-        Only a selected local model receives questions and generic status
-        labels. No database rows. Your choice is stored on this device.
+        Only a selected local model receives questions, the active task name and
+        generic status labels. No database rows. Your choice is stored on this
+        device.
       </p>
       <button
         disabled={busy}
@@ -213,6 +214,7 @@ export function VoiceSettings({
       ])}
       {select("output", "Output device", device("audiooutput"))}
       {slider("rate", "Rate", -5, 5, 1)}
+      {slider("pitch", "Pitch (semitones, also changes speed)", -2, 2, 0.25)}
       {slider("volume", "Volume (%)", 0, 100, 5)}
       {toggle("muted", "Mute Core")}
       {toggle("greet", "Speak a startup briefing")}
@@ -225,6 +227,49 @@ export function VoiceSettings({
       </button>
       <h3>Local intelligence</h3>
       <Models prefs={p} update={update} busy={busy} show={show} />
+      <h3>Workflow preferences</h3>
+      <p>
+        Used only for Core previews. Leave a field blank to use Studio settings
+        or have Core ask.
+      </p>
+      <label>
+        Preferred margin (%)
+        <input
+          type="number"
+          min="0"
+          max="99"
+          value={p.preferredMargin}
+          onChange={(e) => update({ preferredMargin: e.target.value })}
+        />
+      </label>
+      {select("preferredMaterial", "Usual material", [
+        ["", "Ask me"],
+        "PLA",
+        "PETG",
+        "ABS",
+        "TPU",
+        "ASA",
+        "Nylon",
+      ])}
+      {select("preferredMethod", "Usual payment method", [
+        ["", "Ask me"],
+        "Cash",
+        "GCash",
+        "Maya",
+        "Bank Transfer",
+        "Credit Card",
+      ])}
+      <button
+        onClick={() =>
+          update({
+            preferredMargin: "",
+            preferredMethod: "",
+            preferredMaterial: "",
+          })
+        }
+      >
+        Clear workflow preferences
+      </button>
       <h3>Privacy</h3>
       {select("retain", "Conversation history", ["Session", "Clear on close"])}
       <button onClick={clear}>Delete current conversation</button>

@@ -57,5 +57,9 @@ reference/
 *.exe
 *.msi
 *.zip
+*.gguf
+*.safetensors
+*.wav
+*.webm
 secrets/
 credentials*.json

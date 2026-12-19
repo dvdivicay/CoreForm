@@ -50,3 +50,13 @@ Live speech remains unverified. The brief approved physical input check measured
 Added the sound-reactive welcome screen, spoken briefing control and opt-in launch listening. The logo reopens the screen. Wake capture retries missed phrases and waits through silence. Stop, loss of focus and record dialogs release the mic. The screen and briefing share a read-only summary.
 
 Passed lint, 33 frontend tests, eight Rust tests, production build, 20 Chrome layouts, the synthetic Windows voice workflow and two QA starts. Installed the verified release separately with approval and confirmed both startup options and the wake prompt. All database tables matched the private backup. Live recognition accuracy remains unverified.
+
+## Core reviewed operations 0.4.0, 19 December 2026
+
+Verified the welcome release on origin at d9d3d1b. Audited Core, the ledger, pricing, the SQLite write transaction and audit triggers. Extended the request planner and the local Ollama selector with structured fields, bounded tools and in-memory corrections. Added reviewed customer, sale, payment, expense, installment, stock, usage and production workflows, additional operational reports and user-managed preferences. Added selectable pitch and clearer technical pronunciation.
+
+Record changes require an explicit visual action. The native path checks the preview revisions and approved batch shapes in the existing audited transaction. The UI verifies the returned fields and revisions before reporting success. No schema changes, automatic model startup, external provider access or machine commands.
+
+Passed lint, 46 frontend tests, the production build, nine standard Rust tests, 21 synthetic Chrome layouts and the Windows voice workflow. The separate isolated Qwen test passed all four selection cases after tightening field grounding and retaining active pricing context on corrections. See TEST_REPORT.md for the packaging checks. Remaining limitations include live speech accuracy, model interpretation outside the test set and complex multi-line conversations.
+
+The isolated desktop build passed discard, save, audit and restart checks. A separate authorized deployment verified a fresh private backup and the installed 0.4.0 application and helper. Welcome speech preceded the active wake prompt. All tables matched the snapshot after launch. Model startup remains manual and model selection stays opt-in.

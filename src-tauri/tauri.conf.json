@@ -1,6 +1,6 @@
 {
   "productName": "CoreForm Studio",
-  "version": "0.3.1",
+  "version": "0.4.0",
   "identifier": "com.coreform.studio",
   "build": {
     "beforeDevCommand": "npm run dev",

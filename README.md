@@ -1,10 +1,10 @@
 # CoreForm Studio
 
-Local Windows workshop manager for quotations, 3D printing, inventory and business reporting. Version 0.3.1 is a preview. Keep using the original workbook until reconciliation, acceptance testing and recovery verification are complete.
+Local Windows workshop manager for quotations, 3D printing, inventory and business reporting. Version 0.4.0 is a preview. Keep using the original workbook until reconciliation, acceptance testing and recovery verification are complete.
 
 See the [design system](docs/DESIGN_SYSTEM.md) and [optional local assistant](docs/AI_INTEGRATION.md). Use `npm run test:layout` with Chrome installed for browser checks using synthetic records.
 
-See [Core Voice Intelligence](docs/VOICE.md) for microphone consent, speech settings and test coverage. Voice and local inference are opt-in.
+See [Core Voice Intelligence](docs/VOICE.md) for microphone consent, speech settings and test coverage. Voice and local inference are opt-in. On the prepared workstation, run `powershell.exe -NoProfile -File scripts/start-core-local.ps1` from this directory to start the optional portable runtime. In Ask, expand the provider selector, choose Find local models and select core-qa. Keep the terminal open and press Ctrl+C to stop the runtime. The script uses existing local files and does not download a model. Other installations can use an existing local Ollama model.
 
 ## Development
 

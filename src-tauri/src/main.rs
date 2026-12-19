@@ -1,6 +1,7 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 mod attachments;
 mod checks;
+mod core_actions;
 mod local_model;
 mod speech;
 mod snapshots;
@@ -56,7 +57,11 @@ fn list(db: State<Db>) -> Result<Vec<Value>> {
     rows(&c)
 }
 fn apply(c: &mut Connection, batch: Vec<Value>) -> Result<Vec<Value>> {
+    apply_checked(c,batch,None)
+}
+fn apply_checked(c:&mut Connection,batch:Vec<Value>,expected:Option<Vec<(String,i64)>>)->Result<Vec<Value>>{
     let t = c.transaction().map_err(err)?;
+    if let Some(prior)=expected{core_actions::check(&t,&batch,prior)?;}
     for mut b in batch {
         let rev = b["rev"].as_i64().unwrap_or(0);
         b["rev"] = json!(rev + 1);
@@ -217,6 +222,7 @@ fn main() {
         .invoke_handler(tauri::generate_handler![
             list,
             save,
+            core_actions::confirm_core,
             backup,
             attachments::files,
             local_model::local_model,

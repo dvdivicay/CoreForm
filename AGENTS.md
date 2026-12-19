@@ -33,3 +33,9 @@ Default to offline lookup. Keep inference opt-in and restricted to the local run
 Keep voice, model selection, startup speech and hands-free sessions opt-in. Preserve the separate local settings key. Never store audio, transcript content or prompts in the project or runtime logs. Use synthetic fixtures for speech tests. Require explicit permission before a physical microphone or audible hardware test.
 
 Build the Windows speech helper with cargo test before npm run test:voice. Check cancellation, closed input tracks, settings persistence, typed fallback, visual confirmation and the native resource in the bundle. Use an isolated application identifier for QA when current app data must remain unchanged. Never run live-profile startup, import or installation as part of an isolated test. Keep live speech and model quality claims separate from synthetic coverage.
+
+## Reviewed operations
+
+Keep the model output limited to task names and source-grounded fields. Extend src/intent.ts and the native selection schema together. Treat fields as suggestions. Use the ledger, calculate and prepare for actual records. Keep pending proposals in memory and separate from saved preferences. Cancel invalidates the preview. Never interpret a transcript, a wake phrase or model output as permission to post.
+
+Only a deliberate visual confirmation may invoke confirm_core. Check the current revisions, validate an allowed batch, commit through the audited transaction and verify returned fields before speaking success. Test stale previews, replay, duplicate detection, rollback and unavailable providers. Run the isolated model test separately when the operator has enabled it. Never auto-start a model service during Studio launch.

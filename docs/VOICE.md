@@ -43,3 +43,13 @@ Session controls invalidate stale responses. The active model request is abortab
 ## Verification
 
 Run the locked Rust tests first to compile the speech bridge. Run npm run test:voice on Windows with Chrome, US English desktop recognition and a local voice installed. This test mixes generated clips with a silent synthetic input on the worklet clock. It uses the real Windows helper, muted browser playback and a synthetic Studio list. It checks the microphone track lifecycle, speech, navigation, wake phrase, continuous mode, unavailability, preference reload and absence of saves. Do not point tests at a production profile.
+
+## Reviewed workflows in 0.4
+
+Open Ask or use your configured voice mode. Try a print estimate with material, grams per unit and hours. Correct the weight, change the margin or add a design fee. Ask to turn it into an order or quotation and supply the customer name. If packaging covers several units, tell Core whether the amount applies per unit or per order. Check the cost breakdown, machine basis, line price, quantity, deadline and customer. A new customer can be included with a new sale. Use the existing editor for more complex multi-line changes.
+
+Payments need a matching order, an amount or an explicit remaining-balance instruction, and a method. Installment payments match existing unpaid schedules. A stock adjustment records a movement. Recording a failed attempt with consumed material prepares the job and waste together. No commands go to equipment. Incomplete details stay in the session. Use an ID when multiple records match.
+
+**Confirm and save** submits the latest visible proposal. Spoken agreement cannot save it. **Discard** clears it. Ask to undo the last draft step before saving. A failed verification means you should inspect the records before retrying. For saved entries use normal Studio corrections.
+
+Under Voice settings, edit or clear the usual margin, material and payment method. They apply to previews only. The pitch control uses playback detuning and also changes playback speed. Choose a licensed English voice installed on Windows. Core prefers supported English male voices and does not clone anyone. PETG, PLA, STL, metric units and peso amounts are expanded for speech.

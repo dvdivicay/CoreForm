@@ -46,6 +46,13 @@ export function voiceCommand(text: string) {
 }
 export function spoken(text: string) {
   return text
+    .replace(/\b(PETG|PLA|ABS|TPU|ASA|STL)\b/gi, (s) =>
+      s.toUpperCase().split("").join(" "),
+    )
+    .replace(/(\d)\s*kg\b/gi, "$1 kilograms")
+    .replace(/(\d)\s*mm\b/gi, "$1 millimeters")
+    .replace(/(\d)\s*h\b/g, "$1 hours")
+    .replace(/\s*×\s*/g, " times ")
     .replace(/₱([\d,]+(?:\.\d+)?)/g, "$1 pesos")
     .replace(/(\d) g\b/g, "$1 grams")
     .replace(/ · /g, ", ")

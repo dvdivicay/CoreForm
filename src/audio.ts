@@ -17,11 +17,15 @@ export const defaults = {
   engine: "",
   speaker: "",
   rate: -1,
+  pitch: 0,
   volume: 75,
   silence: 1100,
   timeout: 30,
   retain: "Session",
   model: "",
+  preferredMargin: "",
+  preferredMaterial: "",
+  preferredMethod: "",
 };
 export type Preferences = typeof defaults;
 export function preferences(): Preferences {
@@ -232,6 +236,7 @@ export class AudioIO {
       }
       await ready(ctx);
       const source = ctx.createBufferSource();
+      source.detune.value = Math.min(2, Math.max(-2, p.pitch)) * 100;
       source.buffer = await ctx.decodeAudioData(
         Uint8Array.from(atob(wav), (c) => c.charCodeAt(0)).buffer,
       );

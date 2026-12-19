@@ -1977,3 +1977,11 @@ Extend the existing assistant with local speech input, energy-based endpoint det
 Do not retain raw audio or silently transmit records. Wake phrases provide no authorization. Require human review and explicit editor confirmation for every business change. Never permit arbitrary model commands, direct SQL, autonomous printing or LAN printer actions. Store display and voice preferences separately from business data. Keep existing records intact.
 
 Validate service boundaries and the installed Windows speech APIs with isolated data. Distinguish synthetic checks from actual user speech and model performance. See docs/VOICE.md for operation and limitations.
+
+## 41. Core operational workflows
+
+Support natural English voice and keyboard requests through the same bounded tool planner. Offer an opt-in local structured model, deterministic offline fallback, follow-up corrections, undo of an unsaved step, cancellation, and explicit preferences for previews. Derive all financial values from Studio services and recorded facts. Ask about missing identifiers, prices, ambiguous matches, units and packaging scope. Distinguish recorded results from estimates and proposed actions.
+
+Support customer history and contact drafts, estimates, quotations, orders, payments, expenses, installment settlement, stock receipts and counts, print scheduling, failed attempts and consumption. Show the affected records, dates, amounts, costs and units. Require explicit visual confirmation, reject stale proposals and verify actual persisted results. Keep operations atomic with audit history. No autonomous equipment control or model access to database commands, system resources or arbitrary actions. Keep customer information, microphone data and session history local. External inference requires a separately authorized provider policy.
+
+Qualify the local model separately from synthetic speech and offline tool checks. Maintain the original Core identity with selectable installed voices, speaking rate, pitch and output volume. Keep audio and model startup opt-in and provide typed recovery.

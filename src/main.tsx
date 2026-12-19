@@ -292,6 +292,7 @@ function App() {
             )}
           </div>
           <Assistant
+            onVerified={update}
             welcome={welcome}
             enter={() => setWelcome(false)}
             blocked={Boolean(view || draft)}

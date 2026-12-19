@@ -268,6 +268,13 @@ const { chromium } = require("playwright-core");
     await page.getByRole("button", { name: "Ask", exact: true }).click();
     await page.getByText("Explain pricing").click();
     await capture("assistant");
+    await page
+      .getByLabel("Question", { exact: true })
+      .fill("Record PHP 150 for packaging supplies via Cash");
+    await page.getByRole("button", { name: "Send", exact: true }).click();
+    await page.getByRole("button", { name: "Confirm and save" }).waitFor();
+    await capture("core-review");
+    await page.getByRole("button", { name: "Discard", exact: true }).click();
     await page.locator(".assistant summary").click();
     await page.getByText("Find local models").click();
     await page.getByText(/Ollama unavailable/).waitFor();

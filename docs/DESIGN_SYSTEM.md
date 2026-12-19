@@ -23,3 +23,7 @@ Run `npm run test:layout` with Chrome installed. The script starts Vite on loopb
 ## Voice feedback
 
 The assistant header keeps settings, deletion and close controls visible. The Core orb uses CSS with amplitude from the microphone or playback analyser. Text communicates the current phase independently of color and motion. The square control stops the active operation. Use the voice settings view to test devices. Inspect the full and compact layouts with synthetic audio, both themes and reduced effects.
+
+## Reviewed proposals
+
+Keep the reactive orb and text status visible while the transcript scrolls. Show the calculated breakdown and one review section per affected record. Use aligned numeric values, wrapped identifiers and adjacent Discard and Confirm controls. The confirm control belongs to the latest proposal only. Older previews stay readable until the session is cleared. Refresh replaces proposals with a verified receipt.

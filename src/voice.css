@@ -193,3 +193,54 @@
     }
   }
 }
+
+@media screen {
+  .corePreview {
+    margin-top: 12px;
+    font-size: 12px;
+  }
+  .corePreview section {
+    padding: 12px;
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    background: var(--soft);
+    margin-block: 8px;
+  }
+  .corePreview h4 {
+    margin: 0 0 10px;
+    color: var(--chart);
+    font-size: 13px;
+  }
+  .corePreview dl {
+    margin: 0;
+  }
+  .corePreview dl div {
+    display: grid;
+    grid-template-columns: minmax(85px, 37%) minmax(0, 1fr);
+    gap: 8px;
+    padding: 4px 0;
+    align-items: baseline;
+  }
+  .corePreview dt {
+    color: var(--muted);
+    text-transform: capitalize;
+  }
+  .corePreview dd {
+    margin: 0;
+    overflow-wrap: anywhere;
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+  }
+  .coreConfirm {
+    display: flex;
+    justify-content: flex-end;
+    gap: 8px;
+    padding: 5px 0;
+  }
+  .coreConfirm button {
+    font-size: 12px;
+  }
+  .assistant .transcript {
+    scroll-padding-bottom: 8px;
+  }
+}

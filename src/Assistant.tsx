@@ -18,11 +18,15 @@ import { converse, empty, greeting, type Reply } from "./conversation";
 import { preferences, speech, selectVoice, type Catalog } from "./audio";
 import { Session, voiceCommand, type Phase } from "./voiceSession";
 import { Models, VoiceSettings, type Patch } from "./VoiceSettings";
-import { ollama } from "./providers";
+import { ollama, type Selection } from "./providers";
+import { propose, type Proposal } from "./operations";
+import { Review } from "./Review";
+import { confirmProposal } from "./repository";
+import type { SessionWork } from "./intent";
 import "./voice.css";
 import { Welcome } from "./Welcome";
 
-type Item = { q: string; result: Reply; source: string; priority?: string };
+type Item = { q: string; result: Proposal; source: string; priority?: string };
 export function Assistant({
   rows,
   page,
@@ -35,6 +39,7 @@ export function Assistant({
   notification,
   welcome = false,
   enter,
+  onVerified,
   blocked = false,
 }: {
   rows: Row[];
@@ -48,6 +53,7 @@ export function Assistant({
   notification?: string;
   welcome?: boolean;
   enter?: () => void;
+  onVerified?: (rows: Row[]) => void;
   blocked?: boolean;
 }) {
   const [prefs, save] = useState(preferences);
@@ -72,6 +78,11 @@ export function Assistant({
   const memory = useRef(empty()),
     end = useRef<HTMLDivElement>(null),
     greeted = useRef(false);
+  const work = useRef<SessionWork>({});
+  const locked = useRef(false);
+  const [saving, setSaving] = useState(false);
+  const [pending, previewBatch] = useState<Proposal>();
+  const receipt = useRef<string>("");
   const auto = useRef(false);
   const viaWake = useRef(false);
   const open = question !== null;
@@ -93,6 +104,9 @@ export function Assistant({
     stop();
   }
   function clear() {
+    if (locked.current) return;
+    work.current = {};
+    previewBatch(undefined);
     stop();
     history([]);
     pick("");
@@ -103,6 +117,7 @@ export function Assistant({
     session.last = "";
   }
   function dismiss() {
+    if (locked.current) return;
     if (prefs.retain === "Clear on close") clear();
     else stop();
     configure(false);
@@ -168,7 +183,45 @@ export function Assistant({
       fail(id, e);
     }
   }
+  function discard() {
+    if (locked.current) return;
+    stop();
+    work.current = {};
+    previewBatch(undefined);
+    show("Draft discarded. Nothing was saved.");
+  }
+  async function confirm(result: Proposal) {
+    if (
+      locked.current ||
+      result !== pending ||
+      !result.batch ||
+      !onVerified ||
+      text.trim()
+    )
+      return;
+    locked.current = true;
+    setSaving(true);
+    stop();
+    try {
+      const updated = await confirmProposal(rows, result.batch);
+      receipt.current =
+        "Saved and verified. " +
+        result.batch.map((r) => r.kind + " " + r.id).join(", ") +
+        ".";
+      onVerified(updated);
+    } catch (e) {
+      previewBatch(undefined);
+      show(
+        "I couldn't verify that save. Check the records before trying again. " +
+          (typeof e === "string" ? e : ""),
+      );
+    } finally {
+      locked.current = false;
+      setSaving(false);
+    }
+  }
   async function send(raw: string, spoken = false) {
+    if (locked.current) return;
     const q = raw.trim().slice(0, 400);
     if (!q) return;
     const id = session.cancel();
@@ -179,6 +232,8 @@ export function Assistant({
     if (cmd) {
       if (cmd === "stop") {
         memory.current.pending = undefined;
+        work.current = {};
+        previewBatch(undefined);
         pause(true);
       }
       if (cmd === "mute" || cmd === "unmute") update({ muted: cmd === "mute" });
@@ -195,13 +250,24 @@ export function Assistant({
         );
       return;
     }
+    const approving =
+      /^(yes|confirm|save|approve|go ahead|do it)(?: it| that)?[.!]?$/i.test(q);
+    if (!approving) previewBatch(undefined);
     session.move("UNDERSTANDING");
     try {
-      let choice: { task?: string; priority?: string } = {};
+      let choice: Selection | undefined;
       let source = "Offline lookup";
-      if (prefs.model) {
+      if (
+        prefs.model &&
+        !approving &&
+        !/^(?:undo|discard|never mind|cancel)\b/i.test(q)
+      ) {
         try {
-          choice = await ollama(prefs.model).select(q, checks);
+          choice = await ollama(prefs.model).select(
+            q,
+            checks,
+            work.current.current?.task,
+          );
           source = "Ollama · " + prefs.model;
         } catch {
           if (!session.current(id)) return;
@@ -210,11 +276,17 @@ export function Assistant({
       }
       if (!session.current(id)) return;
       session.move("EXECUTING_TOOL");
-      const result = converse(rows, q, memory.current, choice.task, context);
-      suggest(choice.priority || "");
+      const legacyQuote =
+        context && /^(?:draft a quotation|draft an order)$/i.test(q);
+      const result: Proposal =
+        (!legacyQuote &&
+          propose(rows, q, work.current, choice, prefs, context)) ||
+        converse(rows, q, memory.current, choice?.task, context);
+      if (result.batch) previewBatch(result);
+      suggest(choice?.priority || "");
       history((items) => [
         ...items.slice(-29),
-        { q, result, source, priority: choice.priority },
+        { q, result, source, priority: choice?.priority },
       ]);
       if (result.route) navigate?.(result.route);
       const response =
@@ -222,10 +294,10 @@ export function Assistant({
         ". " +
         (result.value ? result.value + ". " : "") +
         result.body +
-        (choice.priority ? " Suggested priority. " + choice.priority : "");
+        (choice?.priority ? " Suggested priority. " + choice.priority : "");
       await say(response, id);
       if (!session.current(id) || session.phase === "ERROR") return;
-      if (result.draft) {
+      if (result.draft || result.batch) {
         session.move("WAITING_FOR_CONFIRMATION");
         return;
       }
@@ -313,7 +385,25 @@ export function Assistant({
   }
   useEffect(() => {
     session.cancel();
-    history([]);
+    work.current = {};
+    previewBatch(undefined);
+    const saved = receipt.current;
+    receipt.current = "";
+    history(
+      saved
+        ? [
+            {
+              q: "Confirmed",
+              source: "Studio",
+              result: { heading: "Record saved", body: saved },
+            },
+          ]
+        : [],
+    );
+    if (saved) {
+      show(saved);
+      if (prefs.enabled && !prefs.muted && document.hasFocus()) void say(saved);
+    }
     suggest("");
     memory.current = empty();
     session.last = "";
@@ -367,6 +457,7 @@ export function Assistant({
   useEffect(() => {
     const key = (e: KeyboardEvent) => {
       if (
+        locked.current ||
         !prefs.enabled ||
         e.repeat ||
         e.key !== prefs.shortcut ||
@@ -458,7 +549,7 @@ export function Assistant({
   }
   return (
     <Modal label="CoreForm AI" className="assistant" close={dismiss}>
-      <header>
+      <header inert={saving}>
         <button
           aria-label={settings ? "Back to conversation" : "Voice settings"}
           onClick={() => {
@@ -476,7 +567,7 @@ export function Assistant({
           <X />
         </button>
       </header>
-      <div className="voiceDeck" data-phase={phase}>
+      <div className="voiceDeck" inert={saving} data-phase={phase}>
         <div
           className="coreOrb"
           aria-hidden="true"
@@ -490,9 +581,11 @@ export function Assistant({
         <div>
           <strong>CORE</strong>
           <small aria-live="polite">
-            {phase === "WAKE_WORD_LISTENING"
-              ? "Say “Hey Core”"
-              : phase.replaceAll("_", " ").toLowerCase()}
+            {saving
+              ? "Saving and verifying"
+              : phase === "WAKE_WORD_LISTENING"
+                ? "Say “Hey Core”"
+                : phase.replaceAll("_", " ").toLowerCase()}
           </small>
           <small>
             {listening
@@ -566,13 +659,30 @@ export function Assistant({
                 <div className="answer">
                   <small>
                     {source} ·{" "}
-                    {r.draft || /draft|suggestion/i.test(r.heading)
-                      ? "Template"
-                      : "Read-only"}
+                    {source === "Studio"
+                      ? "Verified"
+                      : r.batch
+                        ? "Preview"
+                        : r.draft || /draft|suggestion/i.test(r.heading)
+                          ? "Template"
+                          : "Read-only"}
                   </small>
                   <strong>{r.heading}</strong>
                   {r.value && <b>{r.value}</b>}
                   <div>{r.body}</div>
+                  {(r.batch || r.detail) && (
+                    <Review
+                      result={r}
+                      rows={rows}
+                      saving={saving}
+                      confirm={
+                        r === pending && !text.trim() && onVerified
+                          ? () => void confirm(r)
+                          : undefined
+                      }
+                      discard={discard}
+                    />
+                  )}
                   {priority && <p>AI-selected priority · {priority}</p>}
                   {r.route && (
                     <button
@@ -584,7 +694,7 @@ export function Assistant({
                       View {r.route.page}
                     </button>
                   )}
-                  {r.draft && (
+                  {r.draft && i === messages.length - 1 && !saving && (
                     <button
                       className="primary"
                       onClick={() => {
@@ -604,7 +714,7 @@ export function Assistant({
             ))}
             <div ref={end} />
           </div>
-          <div className="prompts">
+          <div className="prompts" inert={saving}>
             {(prompts[page] || prompts.Dashboard).map((q) => (
               <button disabled={busy} key={q} onClick={() => send(q)}>
                 {q}
@@ -637,6 +747,7 @@ export function Assistant({
           >
             <input
               autoFocus
+              disabled={saving}
               maxLength={400}
               aria-label="Question"
               placeholder="Ask Core or edit your transcript"

@@ -1,8 +1,16 @@
 import { invoke } from "@tauri-apps/api/core";
 import { classify } from "./assistantTools";
-type Selection = { task: string; priority?: string };
+export type Selection = {
+  task: string;
+  priority?: string;
+  fields?: { key: string; value: string }[];
+};
 export interface Provider {
-  select: (question: string, signals: string[]) => Promise<Selection>;
+  select: (
+    question: string,
+    signals: string[],
+    workflow?: string,
+  ) => Promise<Selection>;
 }
 export const offline: Provider = {
   async select(q) {
@@ -12,6 +20,11 @@ export const offline: Provider = {
 export const listModels = () =>
   invoke<string[]>("local_model", { model: "", question: "", signals: [] });
 export const ollama = (model: string): Provider => ({
-  select: (question, signals) =>
-    invoke<Selection>("local_model", { model, question, signals }),
+  select: (question, signals, workflow) =>
+    invoke<Selection>("local_model", {
+      model,
+      question,
+      signals,
+      ...(workflow ? { workflow } : {}),
+    }),
 });
